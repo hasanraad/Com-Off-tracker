@@ -1,0 +1,2977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Comp-Off Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#f4f6f9; --surface:#fff; --border:#dde2ea; --border2:#c8cfd9;
+  --text:#1a2035; --text-2:#4a5568; --text-3:#8a9ab5;
+  --accent:#1a56db; --accent-lt:#eff4ff; --accent-dk:#1140a6;
+  --green:#0d7a4a; --green-lt:#e6f5ef;
+  --amber:#b45309; --amber-lt:#fef3c7;
+  --red:#b91c1c; --red-lt:#fef2f2;
+  --blue:#1d4ed8; --blue-lt:#dbeafe;
+  --grey-lt:#f0f2f6;
+  --radius:8px; --radius-lg:12px;
+  --font:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+/* DARK MODE */
+body.dark {
+  --bg:#0f1117; --surface:#1a1f2e; --border:#2a3148; --border2:#2a3148;
+  --text:#e2e8f0; --text-2:#94a3b8; --text-3:#475569;
+  --accent:#4f8ef7; --accent-lt:#1e2d4a; --accent-dk:#3b7de8;
+  --green:#10b981; --green-lt:#052e1c;
+  --amber:#f59e0b; --amber-lt:#2d1f02;
+  --red:#f87171; --red-lt:#2d0a0a;
+  --blue:#60a5fa; --blue-lt:#1e2d4a;
+  --grey-lt:#1e2435;
+}
+body.dark .topbar { background:#0d1117; }
+body.dark .login-box     { background:#1a1f2e; }
+body.dark .login-fg input{ background:#0f1117; color:var(--text); }
+body.dark thead th       { background:#1e2435; }
+body.dark .grp-table thead th { background:#1e2435; }
+body.dark .page-btn      { background:#1a1f2e; }
+body.dark .grp-row-block { background:#2d0a0a; }
+body.dark .grp-row-leave { background:#052e1c; }
+/* Dark mode toggle button */
+.dark-toggle {
+  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+  color:rgba(255,255,255,.85); padding:5px 10px; border-radius:var(--radius);
+  font-size:.82rem; cursor:pointer; transition:background .15s;
+}
+.dark-toggle:hover { background:rgba(255,255,255,.2); }
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.55;min-height:100vh;font-size:15px;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+
+/* LOGIN */
+#loginPage{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a2035,#1a56db);padding:20px;}
+.login-box{background:#fff;border-radius:16px;padding:36px 32px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+.login-logo{text-align:center;margin-bottom:20px;}
+.login-title{font-size:1.15rem;font-weight:700;text-align:center;margin-bottom:4px;}
+.login-sub{font-size:.78rem;color:var(--text-3);text-align:center;margin-bottom:24px;}
+.login-fg{display:flex;flex-direction:column;gap:5px;margin-bottom:14px;}
+.login-fg label{font-size:.76rem;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em;}
+.login-fg input{padding:10px 13px;border:1.5px solid var(--border2);border-radius:var(--radius);font-size:.95rem;width:100%;transition:border-color .15s;}
+.login-fg input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,86,219,.1);}
+.login-btn{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-size:.95rem;font-weight:600;cursor:pointer;margin-top:6px;box-shadow:0 4px 12px rgba(26,86,219,.3);transition:background .15s;}
+.login-btn:hover{background:var(--accent-dk);}
+.login-error{background:var(--red-lt);color:var(--red);border:1px solid #fca5a5;padding:9px 13px;border-radius:var(--radius);font-size:.84rem;margin-bottom:12px;display:none;}
+.login-copyright{text-align:center;font-size:.7rem;color:var(--text-3);margin-top:20px;}
+
+/* MAIN APP */
+#mainApp{display:none;}
+
+/* TOPBAR */
+.topbar{background:#1a2035;color:#fff;padding:0 20px;height:56px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+.topbar-left{display:flex;align-items:center;gap:8px;}
+.topbar-center{display:flex;align-items:center;justify-content:center;gap:10px;}
+.topbar-right{display:flex;align-items:center;justify-content:flex-end;gap:8px;}
+.topbar-brand{display:flex;align-items:center;gap:8px;}
+.topbar-title{font-size:.95rem;font-weight:600;}
+.topbar-sub{font-size:.72rem;opacity:.5;text-transform:uppercase;letter-spacing:.04em;}
+/* MOBILE TOPBAR — two rows */
+@media(max-width:700px){
+  .topbar{height:auto;display:flex;flex-direction:column;align-items:stretch;padding:0;}
+  /* Row 1: brand left, sync right */
+  .topbar-left{order:0;display:flex;align-items:center;justify-content:space-between;padding:10px 16px 7px;}
+  /* Row 2: user chip left, actions right */
+  .topbar-center{order:1;display:flex;align-items:center;justify-content:space-between;padding:6px 16px 10px;border-top:1px solid rgba(255,255,255,.08);}
+  .topbar-right{display:none;}
+  .topbar-center .sync-wrap{display:none;}
+  .topbar-title{font-size:.88rem;}
+  .topbar-sub{display:none;}
+  .chip-role{display:none;}
+  .user-chip{padding:4px 10px 4px 6px;}
+  .mob-actions{display:flex;align-items:center;gap:8px;}
+  .btn-logout .logout-text{display:none;}
+  .btn-logout::after{content:"\2192";font-size:1.1rem;font-weight:700;}
+  .btn-logout{padding:5px 8px;}
+}
+@media(min-width:701px){
+  .mob-actions{display:none;}
+  .topbar-left .sync-wrap{display:none;}
+}
+.sync-wrap{display:flex;align-items:center;gap:6px;font-size:.78rem;opacity:.8;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#6b7280;}
+.sync-dot.ok{background:#4ade80;} .sync-dot.syncing{background:#fbbf24;animation:blink .8s infinite;} .sync-dot.error{background:#f87171;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.user-chip{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:20px;padding:4px 12px 4px 6px;}
+.avatar{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:700;color:#fff;flex-shrink:0;}
+.av-viewer{background:#6b7280;} .av-auditor{background:#7c3aed;} .av-coordinator{background:#0891b2;} .av-supervisor{background:#059669;} .av-owner{background:#dc2626;}
+.chip-name{font-size:.82rem;font-weight:500;} .chip-role{font-size:.7rem;opacity:.6;text-transform:capitalize;}
+.btn-logout{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.2);padding:5px 12px;border-radius:var(--radius);font-size:.78rem;cursor:pointer;transition:background .15s;}
+.btn-logout:hover{background:rgba(255,255,255,.2);}
+
+/* INACTIVITY */
+#inactivityWarning{display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a2035;color:#fff;padding:12px 20px;border-radius:var(--radius);font-size:.86rem;z-index:500;box-shadow:0 4px 20px rgba(0,0,0,.3);white-space:nowrap;}
+#inactivityWarning span{color:#fbbf24;font-weight:600;}
+
+/* NAV */
+.nav{background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 16px;overflow-x:auto;scrollbar-width:none;}
+.nav::-webkit-scrollbar{display:none;}
+.nav-btn{padding:14px 16px;font-size:.85rem;font-weight:500;color:var(--text-3);border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s;cursor:pointer;}
+.hidden{display:none !important;}
+.nav-btn:hover{color:var(--text-2);} .nav-btn.active{color:var(--accent);border-bottom-color:var(--accent);} .nav-btn.hidden{display:none;}
+
+/* LAYOUT */
+.main{padding:20px;max-width:1200px;margin:0 auto;}
+.section{display:none;} .section.active{display:block;}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:20px;}
+.card-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.card-title{font-size:.88rem;font-weight:600;display:flex;align-items:center;gap:7px;}
+.card-body{padding:18px;}
+
+/* FORM */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid2 .full{grid-column:1/-1;}
+@media(max-width:600px){.grid2{grid-template-columns:1fr;}}
+.fg{display:flex;flex-direction:column;gap:4px;}
+label{font-size:.75rem;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em;}
+input[type=text],input[type=date],input[type=password],select,textarea{padding:8px 11px;border:1px solid var(--border2);border-radius:var(--radius);font-size:.9rem;color:var(--text);background:var(--surface);width:100%;transition:border-color .15s;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,86,219,.1);}
+input[readonly],input:disabled{background:var(--grey-lt);color:var(--text-3);cursor:not-allowed;}
+textarea{resize:vertical;min-height:68px;}
+.pw-hint{font-size:.74rem;color:var(--text-3);margin-top:3px;}
+.locked-label{font-size:.7rem;color:var(--text-3);font-style:italic;font-weight:400;text-transform:none;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);font-size:.86rem;font-weight:500;border:none;transition:background .15s,transform .1s,opacity .15s;cursor:pointer;}
+.btn:active{transform:scale(.98);}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+.btn-primary{background:var(--accent);color:#fff;box-shadow:0 2px 5px rgba(26,86,219,.25);}
+.btn-primary:hover:not(:disabled){background:var(--accent-dk);}
+.btn-secondary{background:var(--grey-lt);color:var(--text-2);border:1px solid var(--border);}
+.btn-secondary:hover{background:var(--border);}
+.btn-danger{background:var(--red-lt);color:var(--red);border:1px solid #fca5a5;}
+.btn-danger:hover{background:#fee2e2;}
+.btn-success{background:var(--green-lt);color:var(--green);border:1px solid #6ee7b7;}
+.btn-success:hover{background:#d1fae5;}
+.btn-amber{background:var(--amber-lt);color:var(--amber);border:1px solid #fcd34d;}
+.btn-amber:hover{background:#fef08a;}
+.btn-blue{background:var(--blue-lt);color:var(--blue);border:1px solid #93c5fd;}
+.btn-blue:hover{background:#bfdbfe;}
+.btn-sm{padding:5px 11px;font-size:.8rem;}
+
+/* ALERTS */
+.alert{padding:9px 13px;border-radius:var(--radius);font-size:.84rem;display:flex;align-items:flex-start;gap:7px;margin-top:8px;}
+.alert-warn{background:var(--amber-lt);color:var(--amber);border:1px solid #fcd34d;}
+.alert-err{background:var(--red-lt);color:var(--red);border:1px solid #fca5a5;}
+.alert-info{background:var(--accent-lt);color:var(--accent);border:1px solid #bfdbfe;}
+.alert-ok{background:var(--green-lt);color:var(--green);border:1px solid #6ee7b7;}
+
+/* DUPLICATE WARNING */
+.dup-warning{border:2px solid #fcd34d;background:var(--amber-lt);border-radius:var(--radius);padding:12px 14px;margin-top:12px;display:none;}
+.dup-warning.show{display:block;}
+.dup-warning.hard{border-color:#fca5a5;background:var(--red-lt);}
+.dup-title{font-size:.84rem;font-weight:600;margin-bottom:6px;}
+.dup-detail{font-size:.8rem;color:var(--text-2);}
+.dup-detail span{font-weight:600;color:var(--text);}
+
+/* BADGES */
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.73rem;font-weight:600;}
+.badge-pending{background:var(--amber-lt);color:var(--amber);}
+.badge-compensated{background:var(--green-lt);color:var(--green);}
+.badge-blocked{background:var(--red-lt);color:var(--red);}
+.rbadge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.72rem;font-weight:600;text-transform:capitalize;}
+.rbadge-viewer{background:#f3f4f6;color:#6b7280;} .rbadge-auditor{background:#ede9fe;color:#7c3aed;}
+.rbadge-coordinator{background:#e0f2fe;color:#0369a1;} .rbadge-supervisor{background:var(--green-lt);color:var(--green);} .rbadge-owner{background:var(--red-lt);color:var(--red);}
+
+/* FLAG BADGES */
+.fbadge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:.73rem;font-weight:600;white-space:nowrap;}
+.fbadge-ok{background:var(--green-lt);color:var(--green);}
+.fbadge-duplicate{background:#fef3c7;color:#92400e;}
+.fbadge-excess{background:var(--red-lt);color:#991b1b;}
+.fbadge-cleared{background:var(--blue-lt);color:var(--blue);}
+
+/* FILTERS */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.filters input,.filters select{min-width:120px;flex:1;max-width:180px;}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:.84rem;}
+thead th{background:var(--grey-lt);padding:9px 11px;text-align:left;font-size:.73rem;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;}
+thead th:hover{color:var(--accent);} thead th.sorted{color:var(--accent);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;}
+tbody tr:hover{background:var(--grey-lt);}
+tbody td{padding:9px 11px;vertical-align:middle;}
+tr.row-overdue  td:first-child{border-left:3px solid var(--amber);}
+tr.row-critical td:first-child{border-left:3px solid var(--red);}
+tr.row-flag     td:first-child{border-left:3px solid #f59e0b;}
+tr.row-locked   {opacity:.6;}
+
+/* PAGINATION */
+.pagination{display:flex;align-items:center;gap:6px;margin-top:14px;flex-wrap:wrap;}
+.page-btn{min-width:34px;height:34px;padding:0 10px;border-radius:var(--radius);font-size:.82rem;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;transition:background .15s;}
+.page-btn:hover{background:var(--grey-lt);}
+.page-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.page-btn.disabled{opacity:.4;cursor:not-allowed;}
+.page-info{font-size:.78rem;color:var(--text-3);margin-left:4px;}
+
+/* DASHBOARD */
+.dash-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+.dash-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;}
+.dash-name{font-weight:600;font-size:.92rem;margin-bottom:12px;}
+.dash-stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;gap:4px;margin-bottom:12px;}
+.ds-val{font-size:1.25rem;font-weight:600;font-family:var(--mono);margin-top:2px;}
+.ds-lbl{font-size:.62rem;color:var(--text-3);text-transform:uppercase;letter-spacing:.03em;}
+.c-blue{color:var(--accent);} .c-green{color:var(--green);} .c-amber{color:var(--amber);} .c-red{color:var(--red);}
+.bal-row{background:var(--accent-lt);border:2px solid var(--accent);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;}
+.bal-label{font-size:.78rem;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;}
+.bal-value{font-size:2rem;font-weight:700;font-family:var(--mono);color:var(--accent);line-height:1;}
+.bal-value.zero{color:var(--text-3);} .bal-value.negative{color:var(--red);}
+
+/* LISTS */
+.doc-list{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
+.doc-item{display:flex;align-items:center;justify-content:space-between;padding:8px 13px;background:var(--grey-lt);border-radius:var(--radius);font-size:.88rem;}
+.user-list{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+.user-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;background:var(--grey-lt);border-radius:var(--radius);border:1px solid var(--border);}
+.user-item.inactive{opacity:.55;}
+.user-info{display:flex;align-items:center;gap:10px;}
+.user-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px;}
+.user-acts{display:flex;gap:6px;flex-wrap:wrap;}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(10,15,30,.5);z-index:200;align-items:center;justify-content:center;padding:16px;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:0 8px 32px rgba(0,0,0,.2);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;}
+.modal-head{padding:16px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.modal-title{font-weight:600;font-size:.92rem;}
+.modal-body{padding:18px;}
+.modal-foot{padding:13px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+
+/* GROUP REVIEW PANEL */
+.grp-modal{max-width:720px;}
+.grp-progress{background:var(--grey-lt);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:.84rem;}
+.grp-progress strong{color:var(--accent);}
+.grp-progress.done{background:var(--green-lt);color:var(--green);}
+.grp-table{width:100%;border-collapse:collapse;font-size:.83rem;margin-bottom:14px;}
+.grp-table thead th{background:var(--grey-lt);padding:8px 10px;text-align:left;font-size:.72rem;font-weight:600;color:var(--text-2);text-transform:uppercase;border-bottom:1px solid var(--border);}
+.grp-table tbody td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.grp-table tbody tr:last-child td{border-bottom:none;}
+.grp-row-block  {background:#fef2f2;}
+.grp-row-leave  {background:#f0fdf4;}
+.grp-row-locked {opacity:.55;}
+.decision-btn{padding:4px 12px;font-size:.78rem;font-weight:600;border-radius:var(--radius);border:none;cursor:pointer;transition:background .15s,opacity .15s;}
+.decision-btn.block{background:var(--red-lt);color:var(--red);border:1px solid #fca5a5;}
+.decision-btn.block.selected{background:var(--red);color:#fff;}
+.decision-btn.leave{background:var(--green-lt);color:var(--green);border:1px solid #6ee7b7;}
+.decision-btn.leave.selected{background:var(--green);color:#fff;}
+.oldest-warning{background:var(--amber-lt);color:var(--amber);border:1px solid #fcd34d;border-radius:var(--radius);padding:10px 13px;margin-bottom:14px;font-size:.83rem;}
+.oldest-warning strong{display:block;margin-bottom:3px;}
+
+/* TOAST */
+#toasts{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:7px;}
+.toast{background:#1a2035;color:#fff;padding:11px 16px;border-radius:var(--radius);font-size:.84rem;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:300px;animation:tin .2s ease;}
+.toast.ok{background:var(--green);} .toast.err{background:var(--red);} .toast.warn{background:var(--amber);}
+@keyframes tin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+
+/* LOADER */
+.spinner{width:26px;height:26px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:28px auto;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader{display:none;position:fixed;inset:0;background:rgba(244,246,249,.75);z-index:300;align-items:center;justify-content:center;}
+#loader.show{display:flex;}
+.loader-box{background:var(--surface);border-radius:var(--radius-lg);padding:26px 34px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.12);}
+.loader-box p{margin-top:10px;color:var(--text-2);font-size:.86rem;}
+.empty{text-align:center;padding:50px 20px;color:var(--text-3);font-size:.88rem;}
+/* Compact ledger table */
+#ledger-table{font-size:.76rem;}
+#ledger-table thead th{padding:6px 7px;font-size:.67rem;}
+#ledger-table tbody td{padding:5px 7px;}
+.locked-msg{text-align:center;padding:50px 20px;color:var(--text-3);}
+.lock-icon{font-size:2.5rem;margin-bottom:12px;}
+.copyright{text-align:center;padding:20px;font-size:.72rem;color:var(--text-3);border-top:1px solid var(--border);margin-top:10px;}
+
+/* STATISTICS */
+.stat-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; margin-bottom:20px; }
+.stat-card  { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:14px 16px; text-align:center; }
+.stat-card-val { font-size:1.8rem; font-weight:700; font-family:var(--mono); color:var(--accent); line-height:1.1; }
+.stat-card-lbl { font-size:.72rem; color:var(--text-3); text-transform:uppercase; letter-spacing:.04em; margin-top:4px; }
+.chart-row  { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+@media(max-width:700px){ .chart-row { grid-template-columns:1fr; } }
+.chart-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:14px 16px; }
+.chart-card-title { font-size:.84rem; font-weight:600; color:var(--text-2); margin-bottom:12px; }
+
+/* OVERDUE TABLE ROWS */
+.row-od-1yr  td { background:#fff1f2 !important; }
+.row-od-6m   td { background:#fff8f0 !important; }
+.row-od-4m   td { background:#fffbeb !important; }
+body.dark .row-od-1yr td { background:#2d0a0a !important; }
+body.dark .row-od-6m  td { background:#2d1500 !important; }
+body.dark .row-od-4m  td { background:#2d2000 !important; }
+.overdue-row { cursor:pointer; transition:filter .15s; }
+.overdue-row:hover { filter:brightness(.96); }
+.od-check { text-align:center; font-size:1rem; }
+
+/* TAP TOOLTIP POPUP */
+.tap-tooltip {
+  display:none; position:fixed; z-index:400;
+  background:var(--text); color:#fff; border-radius:var(--radius);
+  padding:9px 13px; font-size:.82rem; line-height:1.45;
+  max-width:260px; word-break:break-word;
+  box-shadow:0 4px 16px rgba(0,0,0,.25);
+  pointer-events:none;
+}
+.tap-tooltip.show { display:block; }
+
+/* VIEW RECORD MODAL */
+.view-field { margin-bottom:10px; }
+.view-label { font-size:.7rem; font-weight:600; color:var(--text-3); text-transform:uppercase; letter-spacing:.03em; margin-bottom:2px; }
+.view-value { font-size:.88rem; color:var(--text); word-break:break-word; }
+.view-value.mono { font-family:var(--mono); font-size:.82rem; }
+.view-value.empty { color:var(--text-3); font-style:italic; }
+.view-value.compact {
+  font-size:.82rem; background:var(--grey-lt); border-radius:4px;
+  padding:5px 8px; max-height:56px; overflow-y:auto; line-height:1.4;
+  color:var(--text-2); border:1px solid var(--border);
+}
+.view-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+@media(max-width:500px){ .view-grid { grid-template-columns:1fr; } }
+
+/* ONE-TIME LEDGER TIP */
+.ledger-tip {
+  background:var(--accent-lt); border:1px solid #bfdbfe; border-radius:var(--radius);
+  padding:8px 14px; margin-bottom:10px; font-size:.8rem; color:var(--accent);
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.ledger-tip button { background:none; border:none; color:var(--accent); cursor:pointer; font-size:1rem; padding:0; flex-shrink:0; }
+
+/* NOTIFICATION BELL */
+.notif-btn {
+  position:relative; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+  color:rgba(255,255,255,.85); width:34px; height:34px; border-radius:var(--radius);
+  font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:background .15s;
+}
+.notif-btn:hover { background:rgba(255,255,255,.2); }
+.notif-badge {
+  position:absolute; top:-4px; right:-4px; background:var(--red);
+  color:#fff; font-size:.62rem; font-weight:700; min-width:16px; height:16px;
+  border-radius:8px; display:flex; align-items:center; justify-content:center;
+  padding:0 3px; display:none;
+}
+.notif-badge.show { display:flex; }
+
+/* NOTIFICATION PANEL */
+.notif-panel {
+  display:none; position:fixed; top:58px; right:16px; width:360px; max-width:calc(100vw - 32px);
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+  box-shadow:0 8px 30px rgba(0,0,0,.15); z-index:150; max-height:520px; overflow:hidden;
+  flex-direction:column;
+}
+@media(max-width:700px){
+  .notif-panel{
+    top:112px; /* below two-row topbar */
+    left:8px; right:8px; width:auto;
+    max-height:70vh;
+  }
+}
+.notif-panel.open { display:flex; }
+.notif-panel-head { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.notif-panel-title { font-weight:600; font-size:.88rem; }
+.notif-tabs { display:flex; border-bottom:1px solid var(--border); }
+.notif-tab { flex:1; padding:8px; font-size:.78rem; font-weight:500; color:var(--text-3); border:none; background:none; cursor:pointer; border-bottom:2px solid transparent; transition:color .15s; }
+.notif-tab:hover  { color:var(--text-2); }
+.notif-tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+.notif-tab-badge  { display:inline-flex; align-items:center; justify-content:center; background:var(--red); color:#fff; font-size:.6rem; font-weight:700; min-width:14px; height:14px; border-radius:7px; padding:0 3px; margin-left:4px; }
+.notif-body { overflow-y:auto; flex:1; }
+.notif-empty { padding:30px 16px; text-align:center; color:var(--text-3); font-size:.84rem; }
+.notif-item {
+  padding:10px 14px; border-bottom:1px solid var(--border); font-size:.82rem;
+  display:flex; align-items:flex-start; gap:10px; transition:background .1s;
+}
+.notif-item:last-child { border-bottom:none; }
+.notif-item:hover { background:var(--grey-lt); }
+.notif-icon { font-size:1rem; flex-shrink:0; margin-top:1px; }
+.notif-content { flex:1; }
+.notif-title { font-weight:600; color:var(--text); line-height:1.3; }
+.notif-detail { color:var(--text-3); font-size:.76rem; margin-top:2px; }
+.notif-dismiss { background:none; border:none; color:var(--text-3); cursor:pointer; font-size:.9rem; padding:2px 4px; border-radius:4px; flex-shrink:0; }
+.notif-dismiss:hover { background:var(--grey-lt); color:var(--text); }
+.notif-clear-all { padding:8px 14px; text-align:right; border-top:1px solid var(--border); }
+
+/* MOBILE BOTTOM NAV */
+.mobile-nav {
+  display:none; position:fixed; bottom:0; left:0; right:0;
+  background:var(--surface); border-top:1px solid var(--border);
+  z-index:100; box-shadow:0 -2px 10px rgba(0,0,0,.08);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.mobile-nav-inner { display:flex; align-items:stretch; height:64px; }
+.mob-btn {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:4px; border:none; background:none; color:var(--text-3); font-size:.65rem;
+  font-weight:500; cursor:pointer; padding:8px 4px; transition:color .15s;
+  text-decoration:none; min-width:0;
+}
+.mob-btn.active { color:var(--accent); }
+.mob-btn svg { width:22px; height:22px; flex-shrink:0; }
+.mob-more-menu {
+  display:none; position:fixed; bottom:60px; right:0; left:0;
+  background:var(--surface); border-top:1px solid var(--border);
+  padding:8px 0; z-index:101; box-shadow:0 -4px 20px rgba(0,0,0,.1);
+}
+.mob-more-menu.open { display:block; }
+.mob-more-item { padding:12px 20px; font-size:.9rem; font-weight:500; color:var(--text); display:flex; align-items:center; gap:10px; cursor:pointer; transition:background .1s; }
+.mob-more-item:hover { background:var(--grey-lt); }
+@media(max-width:700px) {
+  .mobile-nav { display:block; }
+  .main { padding-bottom:78px; }
+  .nav  { display:none; }
+}
+
+/* SESSION HISTORY */
+.history-list { display:flex; flex-direction:column; }
+.history-item { display:flex; align-items:center; gap:10px; padding:8px 14px; border-bottom:1px solid var(--border); font-size:.82rem; }
+.history-item:last-child { border-bottom:none; }
+.history-time { font-family:var(--mono); font-size:.76rem; color:var(--text-3); white-space:nowrap; }
+
+/* PWA INSTALL UI */
+.install-app-btn{
+  position:fixed;left:16px;bottom:20px;z-index:999;
+  background:var(--accent);color:#fff;border:none;border-radius:999px;
+  padding:12px 18px;font-size:.92rem;font-weight:600;
+  box-shadow:0 8px 24px rgba(26,86,219,.28);
+}
+.install-app-btn:hover{background:var(--accent-dk);}
+.install-ios-hint{
+  position:fixed;left:16px;bottom:74px;z-index:999;
+  max-width:min(320px,calc(100vw - 32px));
+  background:var(--surface);color:var(--text);border:1px solid var(--border);
+  border-radius:12px;padding:10px 12px;font-size:.82rem;
+  box-shadow:0 8px 24px rgba(0,0,0,.12);
+}
+body.dark .install-ios-hint{box-shadow:0 8px 24px rgba(0,0,0,.28);}
+@media(max-width:700px){
+  .install-app-btn{left:12px;bottom:84px;padding:11px 16px;}
+  .install-ios-hint{left:12px;bottom:138px;}
+}
+
+</style>
+
+<link rel="manifest" href="manifest.json"/>
+<meta name="theme-color" content="#1a2035"/>
+<link rel="apple-touch-icon" href="icon-180.png"/>
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"/>
+
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+  <div class="login-box">
+    <div class="login-logo">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1a56db" stroke-width="1.5">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+      </svg>
+    </div>
+    <div class="login-title">Comp-Off Tracker</div>
+    <div class="login-sub">Department Leave Credits — Please sign in</div>
+    <div class="login-error" id="loginError"></div>
+    <div class="login-fg"><label>Username</label><input type="text" id="loginUser" placeholder="Enter your username" autocomplete="username"/></div>
+    <div class="login-fg"><label>Password</label><input type="password" id="loginPass" placeholder="Enter your password" autocomplete="current-password"/></div>
+    <button class="login-btn" id="loginBtn">Sign In</button>
+    <div class="login-copyright">© Dr Hasan Taan Raad — Comp-Off Tracker</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp">
+  <div class="topbar">
+    <!-- Left: App brand -->
+    <div class="topbar-left">
+      <div class="topbar-brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <div>
+          <div class="topbar-title">Comp-Off Tracker</div>
+          <div class="topbar-sub">Department Leave Credits</div>
+        </div>
+      </div>
+      <!-- Mobile row 1: sync status (hidden on desktop) -->
+      <div class="sync-wrap" id="syncWrapMob">
+        <div class="sync-dot" id="syncDotMob"></div>
+        <span id="syncLabelMob">Connected</span>
+      </div>
+    </div>
+    <!-- Center: User info + sync -->
+    <div class="topbar-center">
+      <div class="sync-wrap">
+        <div class="sync-dot" id="syncDot"></div>
+        <span id="syncLabel">Connected</span>
+      </div>
+      <div class="user-chip">
+        <div class="avatar" id="userAvatar">?</div>
+        <div>
+          <div class="chip-name" id="userDisplayName">—</div>
+          <div class="chip-role" id="userRoleLabel">—</div>
+        </div>
+      </div>
+      <!-- Mobile row 2 right: action buttons -->
+      <div class="mob-actions">
+        <button class="notif-btn hidden" id="btnNotifMob" title="Notifications">
+          🔔<span class="notif-badge" id="notifBadgeMob">0</span>
+        </button>
+        <button class="dark-toggle" id="btnDarkMob" title="Toggle dark mode">🌙</button>
+        <button class="btn-logout" id="btnLogoutMob"><span class="logout-text">Sign out</span></button>
+      </div>
+    </div>
+    <!-- Right: Actions -->
+    <div class="topbar-right">
+      <button class="notif-btn hidden" id="btnNotif" title="Notifications">
+        🔔
+        <span class="notif-badge" id="notifBadge">0</span>
+      </button>
+      <button class="dark-toggle" id="btnDark" title="Toggle dark mode">🌙</button>
+      <button class="btn-logout" id="btnLogout"><span class="logout-text">Sign out</span></button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active hidden" data-tab="entry"   id="nav-entry">＋ New Entry</button>
+    <button class="nav-btn hidden"        data-tab="ledger"  id="nav-ledger">Ledger</button>
+    <button class="nav-btn hidden"        data-tab="dash"    id="nav-dash">Dashboard</button>
+    <button class="nav-btn hidden"        data-tab="doctors" id="nav-doctors">Doctors</button>
+    <button class="nav-btn hidden"        data-tab="users"   id="nav-users">👤 Users</button>
+    <button class="nav-btn hidden"        data-tab="stats"   id="nav-stats">📊 Statistics</button>
+    <button class="nav-btn hidden"        data-tab="profile" id="nav-profile">My Account</button>
+  </div>
+
+  <div class="main">
+
+    <!-- NEW ENTRY -->
+    <div id="tab-entry" class="section">
+      <div id="entryLocked" class="card" style="display:none;">
+        <div class="card-body"><div class="locked-msg"><div class="lock-icon">🔒</div><p>Your role does not have permission to add records.</p></div></div>
+      </div>
+      <div id="entryForm" class="card" style="display:none;">
+        <div class="card-head">
+          <div class="card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Add Compensatory Credit</div>
+        </div>
+        <div class="card-body">
+          <div class="grid2">
+            <div class="fg"><label>Credit Type *</label>
+              <select id="fType">
+                <option value="">— Select —</option>
+                <option>Public Holiday Duty</option><option>Post-Call Coverage</option>
+                <option>Emergency Extra Coverage</option><option>Other</option>
+              </select>
+            </div>
+            <div class="fg"><label>Doctor Name *</label><select id="fDoctor"><option value="">— Loading… —</option></select></div>
+            <div class="fg full"><label>Duty Description</label><textarea id="fDesc" placeholder="Brief description of the duty…"></textarea></div>
+            <div class="fg"><label>Source Date *</label><input type="date" id="fSource"/></div>
+            <div class="fg"><label>Entered By</label><input type="text" id="fBy" readonly/></div>
+          </div>
+          <div class="dup-warning" id="dupWarning">
+            <div class="dup-title" id="dupTitle"></div>
+            <div class="dup-detail" id="dupDetail"></div>
+            <div id="dupConfirmWrap" style="margin-top:10px;display:none;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.84rem;text-transform:none;letter-spacing:0;font-weight:400;">
+                <input type="checkbox" id="dupConfirm" style="width:auto;border:none;padding:0;background:none;"/>
+                I confirm this is a different occasion and not a duplicate entry
+              </label>
+            </div>
+          </div>
+          <div id="fAlerts"></div>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary" id="btnSave">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                <polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>
+              </svg>Save Record
+            </button>
+            <button class="btn btn-secondary" id="btnClear">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEDGER -->
+    <div id="tab-ledger" class="section">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Credits Ledger</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-secondary hidden" id="btnExportLedger">⬇ Export PDF</button>
+            <button class="btn btn-sm btn-secondary" id="btnRefresh">↻ Refresh</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="filters">
+            <input type="text" id="fSearch" placeholder="Search…"/>
+            <select id="fFDoc"><option value="">All Doctors</option></select>
+            <select id="fFStat"><option value="">All Statuses</option><option>Pending</option><option>Compensated</option><option>Blocked</option></select>
+            <select id="fFType"><option value="">All Credit Types</option><option>Public Holiday Duty</option><option>Post-Call Coverage</option><option>Emergency Extra Coverage</option><option>Other</option></select>
+            <select id="fFFlag"><option value="">All Records</option><option value="OK">✅ Normal</option><option value="Duplicate">⚠️ Duplicate</option><option value="Excess">🔴 Excess</option><option value="Cleared">🔵 Cleared</option></select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+            <div style="font-size:.78rem;color:var(--text-2);font-weight:500;">Source Date:</div>
+            <input type="date" id="fDateFrom" style="max-width:150px;flex:1;" title="From date"/>
+            <div style="font-size:.78rem;color:var(--text-3);">to</div>
+            <input type="date" id="fDateTo" style="max-width:150px;flex:1;" title="To date"/>
+            <button class="btn btn-sm btn-secondary" id="btnClearDates">Clear dates</button>
+          </div>
+          <div class="ledger-tip" id="ledgerTip" style="display:none;">
+            💡 Tap a doctor name to see full record details
+            <button onclick="dismissLedgerTip()" title="Dismiss">✕</button>
+          </div>
+          <div class="tbl-scroll-top" id="tblScrollTop">
+            <div class="tbl-scroll-top-inner" id="tblScrollTopInner"></div>
+          </div>
+          <div class="tbl-wrap" id="tblScrollBottom">
+            <table id="ledger-table">
+              <thead>
+                <tr>
+                  <th data-k="creditType">Type <span class="si">↕</span></th>
+                  <th>Description</th>
+                  <th data-k="sourceDate">Source Date <span class="si">↕</span></th>
+                  <th>Doctor</th>
+                  <th>Status</th>
+                  <th data-k="compensationDate">Comp. Date <span class="si">↕</span></th>
+                  <th>Entered By</th>
+                  <th data-k="entryDate">Entry Date <span class="si">↕</span></th>
+                  <th data-k="editedBy">Edited By <span class="si">↕</span></th>
+                  <th data-k="editedDate">Edited Date <span class="si">↕</span></th>
+                  <th>Flag</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tBody"><tr><td colspan="13"><div class="spinner"></div></td></tr></tbody>
+            </table>
+          </div>
+          <div id="pagination" class="pagination"></div>
+          <div id="tCount" style="margin-top:6px;font-size:.75rem;color:var(--text-3);"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="tab-dash" class="section">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Doctor Balance Summary</div>
+          <button class="btn btn-sm btn-secondary hidden" id="btnExportDash">⬇ Export PDF</button>
+        </div>
+        <div class="card-body">
+          <div class="dash-controls"><select id="dashFilter" style="max-width:220px;flex:1;"><option value="">All Doctors</option></select></div>
+          <div id="dashGrid" class="dash-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCTORS -->
+    <div id="tab-doctors" class="section">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Manage Doctors</div>
+        </div>
+        <div class="card-body">
+          <div class="alert alert-info" style="margin-bottom:14px;">Deactivating hides a doctor from dropdowns but keeps all historical records intact.</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            <input type="text" id="newDocName" placeholder="New doctor name…" style="max-width:240px;flex:1;"/>
+            <button class="btn btn-primary btn-sm" id="btnAddDoc">Add Doctor</button>
+          </div>
+          <div id="docList" class="doc-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- USERS -->
+    <div id="tab-users" class="section">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">👤 Users</div>
+          <button class="btn btn-primary btn-sm hidden" id="btnAddUser">＋ Add User</button>
+        </div>
+        <div class="card-body"><div id="userList" class="user-list"><div class="spinner"></div></div></div>
+      </div>
+      <!-- SESSION HISTORY — Owner only -->
+      <div class="card" id="sessionHistoryCard" style="display:none;">
+        <div class="card-head">
+          <div class="card-title">🕐 Login History</div>
+          <button class="btn btn-sm btn-secondary" id="btnRefreshHistory">↻ Refresh</button>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div id="historyList" class="history-list"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY ACCOUNT -->
+    <div id="tab-profile" class="section">
+      <div class="card">
+        <div class="card-head"><div class="card-title">My Account</div></div>
+        <div class="card-body">
+          <div style="max-width:400px;">
+            <div style="padding:14px;background:var(--grey-lt);border-radius:var(--radius);margin-bottom:20px;">
+              <div style="font-size:.76rem;color:var(--text-3);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;">Signed in as</div>
+              <div style="font-weight:700;font-size:1.05rem;" id="profDisplayName">—</div>
+              <div style="font-size:.82rem;color:var(--text-2);margin-top:2px;" id="profUsername"></div>
+              <div style="margin-top:6px;" id="profRoleBadge"></div>
+            </div>
+            <div style="font-weight:600;font-size:.9rem;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);">Change Password</div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="fg"><label>Current Password</label><input type="password" id="pwCurrent" placeholder="Enter your current password"/></div>
+              <div class="fg"><label>New Password</label><input type="password" id="pwNew" placeholder="At least 4 characters"/><div class="pw-hint">Use a mix of letters and numbers for better security.</div></div>
+              <div class="fg"><label>Confirm New Password</label><input type="password" id="pwConfirm" placeholder="Repeat new password"/></div>
+              <div id="pwAlerts"></div>
+              <button class="btn btn-primary" id="btnChangePw" style="align-self:flex-start;">Update Password</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATISTICS TAB -->
+    <div id="tab-stats" class="section">
+
+      <!-- Year filter + export button -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+        <span style="font-size:.78rem;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em;">Year:</span>
+        <div id="yearFilter" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        <div style="margin-left:auto;">
+          <button class="btn btn-sm btn-secondary" id="btnExportStats">&#x2B07; Export PDF</button>
+        </div>
+      </div>
+      <!-- Summary stat cards -->
+      <div class="stat-cards" id="statCards"></div>
+
+      <!-- Charts row -->
+      <div class="chart-row">
+        <div class="chart-card" id="chartMonthWrap">
+          <div class="chart-card-title">Credits per Month (Last 12 Months)</div>
+          <canvas id="chartMonth" height="200"></canvas>
+        </div>
+        <div class="chart-card" id="chartTypeWrap">
+          <div class="chart-card-title">Credits by Type</div>
+          <canvas id="chartType" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card" id="chartYearWrap">
+          <div class="chart-card-title">Credits per Year</div>
+          <canvas id="chartYear" height="200"></canvas>
+        </div>
+        <div class="chart-card" id="chartDoctorWrap">
+          <div class="chart-card-title">Credits by Doctor</div>
+          <canvas id="chartDoctor" height="200"></canvas>
+        </div>
+      </div>
+
+      <!-- Overdue table -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🕐 Overdue Pending Records</div>
+          <div style="font-size:.78rem;color:var(--text-3);">Click a row to view in Ledger</div>
+        </div>
+        <div class="card-body" style="padding:0;">
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Doctor</th>
+                  <th>Credit Type</th>
+                  <th>Source Date</th>
+                  <th>Days Pending</th>
+                  <th style="text-align:center;">4–6 Months</th>
+                  <th style="text-align:center;">6–12 Months</th>
+                  <th style="text-align:center;">1 Year+</th>
+                </tr>
+              </thead>
+              <tbody id="overdueBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="copyright">© Dr Hasan Taan Raad — Comp-Off Tracker. All rights reserved.</div>
+  </div>
+</div>
+
+<!-- INACTIVITY -->
+<div id="inactivityWarning">
+  Session expires in <span id="inactivityCountdown">60</span>s due to inactivity.
+  <button onclick="resetInactivity()" style="margin-left:10px;background:var(--accent);color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:.82rem;">Stay signed in</button>
+</div>
+
+<!-- NOTIFICATION PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-panel-head">
+    <div class="notif-panel-title">Notifications</div>
+    <button class="btn btn-sm btn-secondary" id="notifClose">✕</button>
+  </div>
+  <div class="notif-tabs">
+    <button class="notif-tab active" data-ntab="flags">
+      Flags <span class="notif-tab-badge" id="ntbFlags" style="display:none">0</span>
+    </button>
+    <button class="notif-tab" data-ntab="overdue">
+      Overdue <span class="notif-tab-badge" id="ntbOverdue" style="display:none">0</span>
+    </button>
+    <button class="notif-tab" data-ntab="activity">
+      Activity <span class="notif-tab-badge" id="ntbActivity" style="display:none">0</span>
+    </button>
+  </div>
+  <div class="notif-body" id="notifBody"></div>
+  <div class="notif-clear-all" id="notifClearAll" style="display:none;">
+    <button class="btn btn-sm btn-secondary" id="btnClearActivity">Clear all activity</button>
+  </div>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<div class="mobile-nav" id="mobileNav">
+  <div class="mobile-nav-inner">
+    <button class="mob-btn" data-mob="dash" id="mob-dash">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>Dashboard
+    </button>
+    <button class="mob-btn" data-mob="ledger" id="mob-ledger">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>
+      </svg>Ledger
+    </button>
+    <button class="mob-btn" data-mob="entry" id="mob-entry">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>
+      </svg>New Entry
+    </button>
+    <button class="mob-btn" data-mob="profile" id="mob-profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+      </svg>Account
+    </button>
+    <button class="mob-btn" id="mob-more">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
+      </svg>More
+    </button>
+  </div>
+</div>
+<!-- More menu -->
+<div class="mob-more-menu" id="mobMoreMenu">
+  <div class="mob-more-item hidden" id="mob-more-stats" data-mob="stats">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+      <line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>Statistics
+  </div>
+  <div class="mob-more-item hidden" id="mob-more-doctors" data-mob="doctors">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+    </svg>Manage Doctors
+  </div>
+  <div class="mob-more-item hidden" id="mob-more-users" data-mob="users">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+    </svg>Users
+  </div>
+</div>
+
+<!-- TAP TOOLTIP -->
+<div class="tap-tooltip" id="tapTooltip"></div>
+
+<!-- VIEW RECORD MODAL -->
+<div class="overlay" id="viewModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <div class="modal-title" id="viewModalTitle">Record Details</div>
+      <button class="btn btn-sm btn-secondary" id="viewClose">✕</button>
+    </div>
+    <div class="modal-body" id="viewModalBody"></div>
+    <div class="modal-foot" id="viewModalFoot">
+      <button class="btn btn-secondary" id="viewCancel">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<button id="installAppBtn" class="install-app-btn hidden" aria-label="Install App">📲 Install App</button>
+<div id="installIosHint" class="install-ios-hint hidden">On iPhone/iPad: tap <strong>Share</strong> then <strong>Add to Home Screen</strong>.</div>
+
+<div id="toasts"></div>
+<div id="loader"><div class="loader-box"><div class="spinner"></div><p id="loaderMsg">Please wait…</p></div></div>
+
+<!-- NORMAL EDIT MODAL (non-flagged records) -->
+<div class="overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-head"><div class="modal-title">Edit Record</div><button class="btn btn-sm btn-secondary" id="mClose">✕</button></div>
+    <div class="modal-body">
+      <!-- Oldest pending warning -->
+      <div class="oldest-warning" id="oldestWarn" style="display:none;">
+        <strong>⚠️ Older pending records exist for this doctor</strong>
+        <span id="oldestWarnDetail"></span>
+      </div>
+      <!-- Locked display fields -->
+      <div class="grid2" style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border);">
+        <div class="fg"><label>Credit Type <span class="locked-label">🔒 locked</span></label><input type="text" id="eCreditTypeDisplay" readonly/></div>
+        <div class="fg"><label>Doctor <span class="locked-label">🔒 locked</span></label><input type="text" id="eDoctorDisplay" readonly/></div>
+        <div class="fg"><label>Source Date <span class="locked-label">🔒 locked</span></label><input type="text" id="eSourceDisplay" readonly/></div>
+        <div class="fg"><label>Entered By <span class="locked-label">🔒 locked</span></label><input type="text" id="eByDisplay" readonly/></div>
+        <div class="fg full"><label>Description <span class="locked-label">🔒 locked</span></label><input type="text" id="eDescDisplay" readonly/></div>
+      </div>
+      <!-- Editable fields -->
+      <div class="grid2">
+        <div class="fg">
+          <label>Status *</label>
+          <select id="eStatus"><option>Pending</option><option>Compensated</option><option>Blocked</option></select>
+        </div>
+        <div class="fg">
+          <label>Compensation Date <span id="eCompRequired" style="font-size:.72rem;color:var(--red);display:none;">* required</span></label>
+          <input type="date" id="eComp" disabled/>
+        </div>
+        <div class="fg"><label>Edited By <span class="locked-label">(auto)</span></label><input type="text" id="eEditedBy" readonly/></div>
+      </div>
+      <div class="fg" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <label>Internal Notes <span style="font-size:.72rem;color:var(--text-3);text-transform:none;font-weight:400;">(Supervisor and Owner only)</span></label>
+        <textarea id="eNotes" rows="3" placeholder="Add an internal note about this record…"></textarea>
+      </div>
+      <div id="eAlerts"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" id="mCancel">Cancel</button>
+      <button class="btn btn-primary"   id="mSave">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- GROUP REVIEW PANEL (flagged records) -->
+<div class="overlay" id="groupModal">
+  <div class="modal grp-modal">
+    <div class="modal-head">
+      <div class="modal-title" id="grpTitle">Review Flagged Records</div>
+      <button class="btn btn-sm btn-secondary" id="grpClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="grp-progress" id="grpProgress"></div>
+      <table class="grp-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Doctor</th><th>Credit Type</th><th>Source Date</th>
+            <th>Entered By</th><th>Status</th><th>Flag</th><th>Decision</th>
+          </tr>
+        </thead>
+        <tbody id="grpTableBody"></tbody>
+      </table>
+      <div class="fg" style="margin-bottom:10px;">
+        <label>Notes (optional — applied to all blocked records)</label>
+        <textarea id="grpNotes" rows="2" placeholder="Add a note explaining the decision…"></textarea>
+      </div>
+      <div id="grpAlerts"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" id="grpCancel">Cancel</button>
+      <button class="btn btn-primary"   id="grpSave">Save All Decisions</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT USER MODAL -->
+<div class="overlay" id="userModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head"><div class="modal-title" id="umTitle">Add User</div><button class="btn btn-sm btn-secondary" id="umClose">✕</button></div>
+    <div class="modal-body">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="fg"><label>Display Name * <span style="font-size:.72rem;color:var(--text-3);text-transform:none;font-weight:400;">(shown in app and records)</span></label><input type="text" id="umDisplayName" placeholder="e.g. Dr. Sara Al-Rashid"/></div>
+        <div class="fg"><label>Username * <span style="font-size:.72rem;color:var(--text-3);text-transform:none;font-weight:400;">(used for login)</span></label><input type="text" id="umUsername" placeholder="e.g. sara"/></div>
+        <div class="fg"><label>Password <span id="umPwHint" style="font-size:.72rem;color:var(--text-3);text-transform:none;font-weight:400;"></span></label><input type="password" id="umPassword" placeholder="At least 4 characters"/><div class="pw-hint">Use a mix of letters and numbers for better security.</div></div>
+        <div class="fg"><label>Role *</label>
+          <select id="umRole">
+            <option value="viewer">Viewer — Dashboard only</option>
+            <option value="auditor">Auditor — Dashboard + Ledger + Users (read only)</option>
+            <option value="coordinator">Coordinator — Auditor + Add new records</option>
+            <option value="supervisor">Supervisor — Coordinator + Edit records + Manage doctors</option>
+          </select>
+        </div>
+      </div>
+      <div id="umAlerts"></div>
+    </div>
+    <div class="modal-foot"><button class="btn btn-secondary" id="umCancel">Cancel</button><button class="btn btn-primary" id="umSave">Save User</button></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// PASTE YOUR WEB APP URL BETWEEN THE QUOTES
+// ════════════════════════════════════════════
+function getApiUrl() {
+  return "https://script.google.com/macros/s/AKfycbxLPLOj6Zjmiv9IAuykLrc7lljVgfbOl76bv-JHe0xlwxTPnuxedkxaKHrAcgFC73NS/exec";
+}
+
+// ════════════════════════════════════════════
+// ROLES
+// ════════════════════════════════════════════
+const ROLE_LEVEL = { viewer:1, auditor:2, coordinator:3, supervisor:4, owner:5 };
+function hasRole(r) {
+  if (!session) return false;
+  return (ROLE_LEVEL[session.role]||0) >= (ROLE_LEVEL[r]||99);
+}
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let session        = null;
+let records        = [];
+let doctors        = [];
+let editingRow     = null;
+let editingUserRow = null;
+let sortKey        = "entryDate";
+let sortDir        = -1;
+let currentPage    = 1;
+const PAGE_SIZE    = 25;
+let dupState       = null;
+let grpDecisions   = {}; // rowIndex → 'block'|'leave'
+
+// ════════════════════════════════════════════
+// INACTIVITY
+// ════════════════════════════════════════════
+const INACTIVITY_MS      = 2*60*60*1000;
+const INACTIVITY_WARN_MS = 60*1000;
+let inactivityTimer = null, inactivityWarnTimer = null, countdownInterval = null;
+
+function resetInactivity() {
+  clearTimeout(inactivityTimer); clearTimeout(inactivityWarnTimer); clearInterval(countdownInterval);
+  document.getElementById("inactivityWarning").style.display = "none";
+  if (!session) return;
+  inactivityWarnTimer = setTimeout(() => {
+    let secs = 60;
+    document.getElementById("inactivityCountdown").textContent = secs;
+    document.getElementById("inactivityWarning").style.display = "block";
+    countdownInterval = setInterval(() => { secs--; document.getElementById("inactivityCountdown").textContent = secs; if(secs<=0)clearInterval(countdownInterval); }, 1000);
+  }, INACTIVITY_MS - INACTIVITY_WARN_MS);
+  inactivityTimer = setTimeout(() => { toast("Signed out due to inactivity.", "err"); logout(); }, INACTIVITY_MS);
+}
+["click","keydown","mousemove","touchstart"].forEach(e => document.addEventListener(e, resetInactivity, {passive:true}));
+
+// ════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════
+document.addEventListener("DOMContentLoaded", () => {
+  if (!getApiUrl() || getApiUrl() === "YOUR_WEB_APP_URL_HERE") {
+    const e = document.getElementById("loginError");
+    e.textContent = "App not configured. Paste your Web App URL into getApiUrl().";
+    e.style.display = "block"; return;
+  }
+  setupLogin(); setupNav(); setupForm(); setupLedger();
+  setupDoctors(); setupUsers(); setupProfile(); setupGroupModal();
+  setupMobileButtons();
+  injectPWAMeta();
+
+  // Date restrictions
+  const today = new Date().toISOString().split("T")[0];
+  document.getElementById("fSource").max = today;
+  document.getElementById("eComp").max   = today;
+
+  // Dark mode — restore saved preference
+  if (localStorage.getItem("theme") === "dark") {
+    document.body.classList.add("dark");
+    document.getElementById("btnDark").textContent = "☀️";
+  }
+  document.getElementById("btnDark").addEventListener("click", () => {
+    const isDark = document.body.classList.toggle("dark");
+    document.getElementById("btnDark").textContent = isDark ? "☀️" : "🌙";
+    localStorage.setItem("theme", isDark ? "dark" : "light");
+  });
+});
+
+// ════════════════════════════════════════════
+// LOGIN
+// ════════════════════════════════════════════
+function setupLogin() {
+  document.getElementById("loginBtn").addEventListener("click", doLogin);
+  document.getElementById("loginPass").addEventListener("keydown", e => { if(e.key==="Enter") doLogin(); });
+  document.getElementById("loginUser").addEventListener("keydown", e => { if(e.key==="Enter") document.getElementById("loginPass").focus(); });
+}
+
+async function doLogin() {
+  const username = document.getElementById("loginUser").value.trim();
+  const password = document.getElementById("loginPass").value.trim();
+  const errEl    = document.getElementById("loginError");
+  errEl.style.display = "none";
+  if (!username || !password) { errEl.textContent = "Please enter username and password."; errEl.style.display = "block"; return; }
+  const btn = document.getElementById("loginBtn");
+  btn.textContent = "Signing in…"; btn.disabled = true;
+  try {
+    const res = await apiFetch("login", { username, password });
+    if (res.success) { session = { username: res.username, displayName: res.displayName, role: res.role }; showApp(); }
+    else { errEl.textContent = res.error || "Login failed."; errEl.style.display = "block"; }
+  } catch(e) { errEl.textContent = "Connection error: " + e.message; errEl.style.display = "block"; }
+  finally { btn.textContent = "Sign In"; btn.disabled = false; }
+}
+
+function showApp() {
+  document.getElementById("loginPage").style.display = "none";
+  document.getElementById("mainApp").style.display   = "block";
+  updateTopbar(); applyRoleUI(); resetInactivity();
+  setupNotifications(); setupMobileNav(); setupSessionHistory(); setupViewModal(); setupExport();
+  loadAll();
+}
+
+function logout() {
+  session = null; records = []; doctors = [];
+  clearTimeout(inactivityTimer); clearTimeout(inactivityWarnTimer); clearInterval(countdownInterval);
+  document.getElementById("inactivityWarning").style.display = "none";
+  document.getElementById("mainApp").style.display   = "none";
+  document.getElementById("loginPage").style.display = "flex";
+  document.getElementById("loginUser").value = "";
+  document.getElementById("loginPass").value = "";
+  document.getElementById("loginError").style.display = "none";
+  document.querySelectorAll(".nav-btn").forEach(b => { b.classList.remove("active"); b.classList.add("hidden"); });
+}
+
+// ════════════════════════════════════════════
+// TOPBAR
+// ════════════════════════════════════════════
+function updateTopbar() {
+  if (!session) return;
+  document.getElementById("userDisplayName").textContent = session.displayName;
+  document.getElementById("userRoleLabel").textContent   = session.role;
+  const av = document.getElementById("userAvatar");
+  av.textContent = session.displayName.charAt(0).toUpperCase();
+  av.className   = "avatar av-" + session.role;
+  document.getElementById("btnLogout").onclick = () => { if(confirm("Are you sure you want to sign out?")) logout(); };
+}
+
+// ════════════════════════════════════════════
+// ROLE UI
+// ════════════════════════════════════════════
+function applyRoleUI() {
+  if (!session) return;
+  const show = id => document.getElementById(id).classList.remove("hidden");
+  show("nav-dash"); show("nav-profile");
+  if (hasRole("auditor")) {
+    show("nav-ledger"); show("nav-users");
+  }
+  if (hasRole("coordinator"))   show("nav-entry");
+  if (hasRole("supervisor"))    show("nav-doctors");
+  // Stats + Export: Auditor(exact) OR Supervisor+ — never Coordinator
+  const roleLevel = ROLE_LEVEL[session.role] || 0;
+  const canStatsExport = (roleLevel === ROLE_LEVEL["auditor"]) || (roleLevel >= ROLE_LEVEL["supervisor"]);
+  if (canStatsExport) {
+    show("nav-stats");
+    const el1=document.getElementById("btnExportLedger"); if(el1) el1.classList.remove("hidden");
+    const el2=document.getElementById("btnExportDash");   if(el2) el2.classList.remove("hidden");
+  }
+  if (hasRole("owner"))         document.getElementById("btnAddUser").classList.remove("hidden");
+  // Bell: everyone except Viewer — show both desktop and mobile bell
+  if (session.role !== "viewer") {
+    document.getElementById("btnNotif").classList.remove("hidden");
+    const mobBell = document.getElementById("btnNotifMob");
+    if (mobBell) mobBell.classList.remove("hidden");
+  }
+
+  const canEntry = hasRole("coordinator");
+  document.getElementById("entryLocked").style.display = canEntry ? "none"  : "block";
+  document.getElementById("entryForm").style.display   = canEntry ? "block" : "none";
+  if (session) document.getElementById("fBy").value = session.displayName;
+
+  document.getElementById("profDisplayName").textContent = session.displayName;
+  document.getElementById("profUsername").textContent    = "@" + session.username;
+  document.getElementById("profRoleBadge").innerHTML     = `<span class="rbadge rbadge-${session.role}">${session.role}</span>`;
+
+  const defaultTab = hasRole("coordinator") ? "entry" : hasRole("auditor") ? "ledger" : "dash";
+  switchTab(defaultTab);
+}
+
+// ════════════════════════════════════════════
+// LOAD ALL
+// ════════════════════════════════════════════
+async function loadAll() {
+  try {
+    const [ld, dd] = await Promise.all([apiFetch("getLedger"), apiFetch("getDoctors")]);
+    records = ld.records || [];
+    doctors = dd.doctors || [];
+    currentPage = 1;
+    // Always reset to default sort — newest entry first
+    sortKey = "entryDate";
+    sortDir = -1;
+    fillDoctorDropdowns();
+    renderLedger();
+    renderDash();
+    renderDocList();
+    updateNotifBadge();
+  } catch(e) { toast("Failed to load: " + e.message, "err"); }
+}
+
+// ════════════════════════════════════════════
+// API
+// ════════════════════════════════════════════
+async function apiFetch(action, extraParams) {
+  const url = getApiUrl();
+  setSync("syncing", "Syncing…");
+  try {
+    let qs = "action=" + encodeURIComponent(action);
+    if (extraParams) {
+      for (const [k,v] of Object.entries(extraParams)) {
+        qs += "&" + encodeURIComponent(k) + "=" + encodeURIComponent(v==null?"":v);
+      }
+    }
+    const res  = await fetch(url + "?" + qs);
+    const data = await res.json();
+    setSync("ok", "Connected");
+    if (data.error) throw new Error(data.error);
+    return data;
+  } catch(e) {
+    if (e.message && (e.message.includes("fetch")||e.message.includes("network")||e.message.includes("Failed"))) setSync("error","Error");
+    else setSync("ok","Connected");
+    throw e;
+  }
+}
+
+// ════════════════════════════════════════════
+// DOCTOR DROPDOWNS
+// ════════════════════════════════════════════
+function fillDoctorDropdowns() {
+  const names = doctors.map(d=>d.name).sort();
+  const opts  = names.map(n=>`<option value="${x(n)}">${x(n)}</option>`).join("");
+  ["fDoctor"].forEach(id => { const el=document.getElementById(id); const pv=el.value; el.innerHTML=`<option value="">— Select Doctor —</option>`+opts; if(pv)el.value=pv; });
+  ["fFDoc"].forEach(id  => { const el=document.getElementById(id); const pv=el.value; el.innerHTML=`<option value="">All Doctors</option>`+opts; if(pv)el.value=pv; });
+  const df=document.getElementById("dashFilter"); const pd=df.value; df.innerHTML=`<option value="">All Doctors</option>`+opts; if(pd)df.value=pd;
+}
+
+// ════════════════════════════════════════════
+// DUPLICATE CHECK
+// ════════════════════════════════════════════
+function checkDuplicate() {
+  const doctor = document.getElementById("fDoctor").value;
+  const date   = document.getElementById("fSource").value;
+  const type   = document.getElementById("fType").value;
+  const dupBox = document.getElementById("dupWarning");
+  dupState = null;
+  document.getElementById("btnSave").disabled = false;
+
+  if (!doctor || !date) { dupBox.classList.remove("show","hard"); return; }
+
+  const sameDate          = records.filter(r => r.sourceDate === date);
+  const uniqueDoctorsOnDate = [...new Set(sameDate.map(r => r.doctorName))];
+
+  // Hard block: same doctor + date + type
+  if (type) {
+    const exactMatch = records.find(r => r.doctorName===doctor && r.sourceDate===date && r.creditType===type);
+    if (exactMatch) {
+      dupState = { type:"hard" };
+      dupBox.className = "dup-warning show hard";
+      document.getElementById("dupTitle").textContent = "❌ Duplicate Entry Blocked";
+      document.getElementById("dupDetail").innerHTML =
+        `A record already exists for <span>${x(doctor)}</span> on <span>${x(date)}</span> ` +
+        `with credit type <span>${x(type)}</span>. Entered by <span>${x(exactMatch.enteredBy)}</span> on <span>${x(exactMatch.entryDate)}</span>.`;
+      document.getElementById("dupConfirmWrap").style.display = "none";
+      document.getElementById("btnSave").disabled = true;
+      return;
+    }
+  }
+
+  // Soft: same doctor + date + different type
+  if (type) {
+    const softMatch = records.find(r => r.doctorName===doctor && r.sourceDate===date && r.creditType!==type);
+    if (softMatch) {
+      dupState = { type:"soft-doctor", relatedRowIndex: softMatch.rowIndex };
+      dupBox.className = "dup-warning show";
+      document.getElementById("dupTitle").textContent = "⚠️ Same Doctor — Different Credit Type";
+      document.getElementById("dupDetail").innerHTML =
+        `<span>${x(doctor)}</span> already has a record on <span>${x(date)}</span> with type <span>${x(softMatch.creditType)}</span>. ` +
+        `Check the box below to confirm this is a different occasion.`;
+      document.getElementById("dupConfirmWrap").style.display = "block";
+      document.getElementById("dupConfirm").checked = false;
+      return;
+    }
+  }
+
+  // Soft: 3rd+ doctor on same date
+  const doctorAlreadyOnDate = uniqueDoctorsOnDate.includes(doctor);
+  if (!doctorAlreadyOnDate && uniqueDoctorsOnDate.length >= 2) {
+    dupState = { type:"soft-excess" };
+    dupBox.className = "dup-warning show";
+    document.getElementById("dupTitle").textContent = "⚠️ More Than 2 Doctors on Same Date";
+    document.getElementById("dupDetail").innerHTML =
+      `There are already <span>${uniqueDoctorsOnDate.length}</span> doctor(s) with records on <span>${x(date)}</span>. ` +
+      `This will be flagged for Supervisor review. Check the box to confirm.`;
+    document.getElementById("dupConfirmWrap").style.display = "block";
+    document.getElementById("dupConfirm").checked = false;
+    return;
+  }
+
+  dupBox.classList.remove("show","hard");
+}
+
+// ════════════════════════════════════════════
+// FORM
+// ════════════════════════════════════════════
+function setupForm() {
+  document.getElementById("btnSave").addEventListener("click", saveNew);
+  document.getElementById("btnClear").addEventListener("click", clearEntryForm);
+  ["fDoctor","fSource","fType"].forEach(id => document.getElementById(id).addEventListener("change", checkDuplicate));
+  document.getElementById("fSource").addEventListener("input", checkDuplicate);
+}
+
+function clearEntryForm() {
+  ["fType","fDoctor","fDesc","fSource"].forEach(id => { const el=document.getElementById(id); el.tagName==="SELECT"?(el.selectedIndex=0):(el.value=""); });
+  document.getElementById("fAlerts").innerHTML = "";
+  document.getElementById("dupWarning").classList.remove("show","hard");
+  document.getElementById("btnSave").disabled = false;
+  dupState = null;
+}
+
+async function saveNew() {
+  if (!hasRole("coordinator")) { toast("Unauthorized.", "err"); return; }
+  const type   = document.getElementById("fType").value;
+  const doctor = document.getElementById("fDoctor").value;
+  const date   = document.getElementById("fSource").value;
+  const desc   = document.getElementById("fDesc").value.trim();
+
+  const errs = validate({ creditType:type, doctorName:doctor, sourceDate:date }, null, false);
+  showAlerts("fAlerts", errs);
+  if (errs.length) return;
+
+  if (dupState?.type === "hard") { showAlerts("fAlerts",[{type:"err",msg:"Cannot save — exact duplicate exists."}]); return; }
+  if (dupState && (dupState.type==="soft-doctor"||dupState.type==="soft-excess")) {
+    if (!document.getElementById("dupConfirm").checked) { showAlerts("fAlerts",[{type:"err",msg:"Please check the confirmation box to proceed."}]); return; }
+  }
+
+  let flag = "OK", relatedRowIndex = null;
+  if (dupState?.type === "soft-doctor")  { flag = "Duplicate"; relatedRowIndex = dupState.relatedRowIndex; }
+  else if (dupState?.type === "soft-excess") { flag = "Excess"; }
+
+  const warns = validate({ creditType:type, doctorName:doctor, sourceDate:date, status:"Pending" }, null, true);
+  showAlerts("fAlerts", warns);
+
+  showLoader("Saving record…");
+  try {
+    await apiFetch("addRecord", { creditType:type, dutyDescription:desc, sourceDate:date, doctorName:doctor, enteredBy:session?session.displayName:"", flag, relatedRowIndex:relatedRowIndex||"" });
+    toast("Record saved." + (flag!=="OK"?" Flagged for review.":""), flag!=="OK"?"warn":"ok");
+    addActivityNotif("📝", "New record added", `${type} — ${doctor} — ${date}`);
+    clearEntryForm();
+    await loadAll();
+  } catch(e) { toast("Error: "+e.message,"err"); }
+  finally    { hideLoader(); }
+}
+
+// ════════════════════════════════════════════
+// VALIDATION
+// ════════════════════════════════════════════
+function validate(rec, editRow, warnsOnly) {
+  const out = [];
+  const sd  = rec.sourceDate       ? new Date(rec.sourceDate)       : null;
+  const cd  = rec.compensationDate ? new Date(rec.compensationDate) : null;
+  const now = new Date(); now.setHours(0,0,0,0);
+  if (!warnsOnly) {
+    if (!rec.creditType) out.push({type:"err",msg:"Credit Type is required."});
+    if (!rec.doctorName) out.push({type:"err",msg:"Doctor Name is required."});
+    if (!rec.sourceDate) out.push({type:"err",msg:"Source Date is required."});
+    if (sd && sd > now)  out.push({type:"err",msg:"Source Date cannot be in the future."});
+    if (cd && isNaN(cd)) out.push({type:"err",msg:"Compensation Date is not valid."});
+    if (cd && !isNaN(cd) && cd > new Date()) out.push({type:"err",msg:"Compensation Date cannot be in the future."});
+    if (sd && cd && !isNaN(cd) && cd<sd) out.push({type:"err",msg:"Compensation Date cannot be before Source Date."});
+    if (rec.status==="Blocked"&&rec.compensationDate) out.push({type:"err",msg:"Compensation Date must be empty when Status is Blocked."});
+    if (rec.status==="Compensated"&&!rec.compensationDate) out.push({type:"err",msg:"Compensation Date is required when Status is Compensated."});
+  } else {
+    if ((rec.status==="Pending"||!rec.status) && sd) {
+      const months = (now-sd)/(1000*60*60*24*30.4);
+      if (months>=6)      out.push({type:"warn",msg:"⚠ Source Date is older than 6 months."});
+      else if (months>=4) out.push({type:"warn",msg:"⚠ Source Date is older than 4 months."});
+    }
+  }
+  return out;
+}
+
+function showAlerts(id, items) {
+  document.getElementById(id).innerHTML = items.map(a=>`<div class="alert ${a.type==="err"?"alert-err":"alert-warn"}">${x(a.msg)}</div>`).join("");
+}
+
+// ════════════════════════════════════════════
+// LEDGER SETUP
+// ════════════════════════════════════════════
+function setupLedger() {
+  document.getElementById("btnRefresh").addEventListener("click", loadAll);
+  ["fSearch","fFDoc","fFStat","fFType","fFFlag","fDateFrom","fDateTo"].forEach(id =>
+    document.getElementById(id).addEventListener(id==="fSearch"?"input":"change", () => { currentPage=1; renderLedger(); })
+  );
+  document.getElementById("btnClearDates").addEventListener("click", () => {
+    document.getElementById("fDateFrom").value=""; document.getElementById("fDateTo").value="";
+    currentPage=1; renderLedger();
+  });
+  document.querySelectorAll("thead th[data-k]").forEach(th =>
+    th.addEventListener("click", () => { sortDir=th.dataset.k===sortKey?sortDir*-1:-1; sortKey=th.dataset.k; currentPage=1; renderLedger(); })
+  );
+  // Edit modal
+  document.getElementById("mClose").addEventListener("click",  closeEditModal);
+  document.getElementById("mCancel").addEventListener("click", closeEditModal);
+  document.getElementById("mSave").addEventListener("click",   saveEdit);
+  document.getElementById("eStatus").addEventListener("change", enforceCompDate);
+  document.getElementById("eComp").addEventListener("change",  enforceCompDate);
+  document.getElementById("eComp").addEventListener("input",   enforceCompDate);
+}
+
+function enforceCompDate() {
+  const status  = document.getElementById("eStatus").value;
+  const comp    = document.getElementById("eComp").value;
+  const compEl  = document.getElementById("eComp");
+  const saveBtn = document.getElementById("mSave");
+  const reqLabel = document.getElementById("eCompRequired");
+
+  if (status === "Blocked") {
+    compEl.disabled = true; compEl.value = "";
+    saveBtn.disabled = false; saveBtn.style.opacity = "";
+    reqLabel.style.display = "none";
+  } else if (status === "Compensated") {
+    compEl.disabled = false;
+    reqLabel.style.display = "inline";
+    if (!comp) { saveBtn.disabled = true; saveBtn.style.opacity = ".5"; }
+    else        { saveBtn.disabled = false; saveBtn.style.opacity = ""; }
+  } else {
+    compEl.disabled = false;
+    saveBtn.disabled = false; saveBtn.style.opacity = "";
+    reqLabel.style.display = "none";
+  }
+}
+
+function getFlag(r)  { return r.flag || "OK"; }
+
+function flagSymbol(flag) {
+  const map = {
+    "OK":        `<span class="fbadge fbadge-ok">✅ Normal</span>`,
+    "Duplicate": `<span class="fbadge fbadge-duplicate">⚠️ Duplicate</span>`,
+    "Excess":    `<span class="fbadge fbadge-excess">🔴 Excess</span>`,
+    "Cleared":   `<span class="fbadge fbadge-cleared">🔵 Cleared</span>`
+  };
+  return map[flag] || map["OK"];
+}
+
+function filtered() {
+  const s    = document.getElementById("fSearch").value.toLowerCase();
+  const fd   = document.getElementById("fFDoc").value;
+  const fs   = document.getElementById("fFStat").value;
+  const ft   = document.getElementById("fFType").value;
+  const ff   = document.getElementById("fFFlag").value;
+  const from = document.getElementById("fDateFrom").value;
+  const to   = document.getElementById("fDateTo").value;
+  return [...records].filter(r => {
+    if (s  && !JSON.stringify(r).toLowerCase().includes(s)) return false;
+    if (fd && r.doctorName!==fd) return false;
+    if (fs && r.status!==fs)     return false;
+    if (ft && r.creditType!==ft) return false;
+    if (ff && getFlag(r)!==ff)   return false;
+    if (from && r.sourceDate<from) return false;
+    if (to   && r.sourceDate>to)   return false;
+    return true;
+  }).sort((a,b) => {
+    let va=a[sortKey]||"", vb=b[sortKey]||"";
+    // For entryDate: if empty fall back to rowIndex so newest rows always first
+    if (sortKey==="entryDate" && !va && !vb) { va=a.rowIndex||0; vb=b.rowIndex||0; }
+    if (sortKey==="entryDate" && !va) return sortDir;
+    if (sortKey==="entryDate" && !vb) return -sortDir;
+    return va<vb?sortDir:va>vb?-sortDir:0;
+  });
+}
+
+function isLocked(r) {
+  // Locked if Compensated for more than 24 hours
+  if (r.status==="Compensated" && r.compensationDate) {
+    if ((new Date()-new Date(r.compensationDate)) > 86400000) return true;
+  }
+  // Locked if Cleared+Blocked — deliberately resolved during review
+  if (r.flag==="Cleared" && r.status==="Blocked") return true;
+  // Locked if Cleared+Compensated — reviewed then compensated, fully done
+  if (r.flag==="Cleared" && r.status==="Compensated") return true;
+  return false;
+}
+
+function isOverdue(r)  { return r.status==="Pending"&&r.sourceDate&&(new Date()-new Date(r.sourceDate))>4*30.4*86400000; }
+function isCritical(r) { return r.status==="Pending"&&r.sourceDate&&(new Date()-new Date(r.sourceDate))>6*30.4*86400000; }
+
+function rowClass(r) {
+  if (isLocked(r))  return "row-locked";
+  const flag = getFlag(r);
+  if (flag==="Duplicate"||flag==="Excess") return "row-flag";
+  if (isCritical(r)) return "row-critical";
+  if (isOverdue(r))  return "row-overdue";
+  return "";
+}
+
+function renderLedger() {
+  const allRows = filtered();
+  const tbody   = document.getElementById("tBody");
+  const canEdit = hasRole("supervisor");
+
+  document.querySelectorAll("thead th[data-k]").forEach(th => {
+    th.classList.toggle("sorted", th.dataset.k===sortKey);
+    th.querySelector(".si").textContent = th.dataset.k===sortKey?(sortDir===-1?"↓":"↑"):"↕";
+  });
+
+  const totalPages = Math.max(1, Math.ceil(allRows.length/PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage-1)*PAGE_SIZE;
+  const rows  = allRows.slice(start, start+PAGE_SIZE);
+
+  renderPagination(totalPages, allRows.length);
+
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="13"><div class="empty">No records found.</div></td></tr>`;
+    document.getElementById("tCount").textContent = ""; return;
+  }
+
+  tbody.innerHTML = rows.map(r => {
+    const flag   = getFlag(r);
+    const locked = isLocked(r);
+    let btn = "";
+    if (canEdit) {
+      if (locked) btn = `<span style="font-size:.72rem;color:var(--text-3)">Locked</span>`;
+      else if (flag==="Duplicate"||flag==="Excess") btn = `<button class="btn btn-sm btn-amber gbtn" data-row="${r.rowIndex}">Review</button>`;
+      else btn = `<button class="btn btn-sm btn-secondary ebtn" data-row="${r.rowIndex}">Edit</button>`;
+    }
+    const noteIcon = r.notes ? `<span class="tip-icon" data-tip="${x(r.notes)}" title="${x(r.notes)}" style="cursor:help;">💬</span>` : `<span style="font-size:.72rem;color:var(--text-3)">—</span>`;
+    return `<tr class="${rowClass(r)}">
+      <td style="font-size:.8rem">${x(r.creditType)}</td>
+      <td style="text-align:center;">${r.dutyDescription ? `<span class="tip-icon" data-tip="${x(r.dutyDescription)}" title="${x(r.dutyDescription)}" style="cursor:help;font-size:1rem;">📋</span>` : '<span style="color:var(--text-3);font-size:.75rem;">—</span>'}</td>
+      <td style="font-family:var(--mono);font-size:.81rem">${x(r.sourceDate)}</td>
+      <td><strong class="doc-name-link" data-row="${r.rowIndex}" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;">${x(r.doctorName)}</strong></td>
+      <td><span class="badge badge-${(r.status||"").toLowerCase()}">${x(r.status)}</span></td>
+      <td style="font-family:var(--mono);font-size:.81rem">${x(r.compensationDate)}</td>
+      <td style="font-size:.8rem">${x(r.enteredBy)}</td>
+      <td style="font-family:var(--mono);font-size:.76rem">${x(r.entryDate)}</td>
+      <td style="font-size:.8rem;color:var(--text-2)">${x(r.editedBy)}</td>
+      <td style="font-family:var(--mono);font-size:.76rem;color:var(--text-3)">${x(r.editedDate)}</td>
+      <td>${flagSymbol(flag)}</td>
+      <td>${noteIcon}</td>
+      <td>${btn}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("tCount").textContent =
+    `Showing ${start+1}–${Math.min(start+PAGE_SIZE,allRows.length)} of ${allRows.length} record${allRows.length!==1?"s":""}`;
+
+  document.querySelectorAll(".ebtn").forEach(b => b.addEventListener("click", () => openEditModal(+b.dataset.row)));
+  document.querySelectorAll(".gbtn").forEach(b => b.addEventListener("click", () => openGroupModal(+b.dataset.row)));
+
+  // Tap tooltip for description and notes icons
+  document.querySelectorAll(".tip-icon").forEach(el => {
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      showTapTooltip(el, el.dataset.tip);
+    });
+  });
+
+  // Tap doctor name → view modal
+  document.querySelectorAll(".doc-name-link").forEach(el => {
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      openViewModal(+el.dataset.row);
+    });
+  });
+
+  // Show one-time ledger tip on mobile
+  showLedgerTip();
+
+  // Sync dual scrollbars
+  syncScrollBars();
+}
+
+function syncScrollBars() {
+  const top = document.getElementById("tblScrollTop");
+  const bot = document.getElementById("tblScrollBottom");
+  const inner = document.getElementById("tblScrollTopInner");
+  if (!top || !bot || !inner) return;
+  // Match inner width to table width
+  const tbl = document.getElementById("ledger-table");
+  if (tbl) inner.style.width = tbl.offsetWidth + "px";
+  // Sync scroll events
+  top.onscroll = () => { bot.scrollLeft = top.scrollLeft; };
+  bot.onscroll = () => { top.scrollLeft = bot.scrollLeft; };
+}
+
+// ════════════════════════════════════════════
+// PAGINATION (simple — no indicators)
+// ════════════════════════════════════════════
+function renderPagination(totalPages, total) {
+  const pg = document.getElementById("pagination");
+  if (totalPages <= 1) { pg.innerHTML = ""; return; }
+  let html = `<button class="page-btn ${currentPage===1?"disabled":""}" id="pgPrev">‹</button>`;
+  for (let p=1; p<=totalPages; p++) {
+    html += `<button class="page-btn ${p===currentPage?"active":""} pgn" data-page="${p}">${p}</button>`;
+  }
+  html += `<button class="page-btn ${currentPage===totalPages?"disabled":""}" id="pgNext">›</button>`;
+  html += `<span class="page-info">Page ${currentPage} of ${totalPages}</span>`;
+  pg.innerHTML = html;
+  document.getElementById("pgPrev").addEventListener("click", () => { if(currentPage>1){currentPage--;renderLedger();} });
+  document.getElementById("pgNext").addEventListener("click", () => { if(currentPage<totalPages){currentPage++;renderLedger();} });
+  document.querySelectorAll(".pgn").forEach(b => b.addEventListener("click", () => { currentPage=parseInt(b.dataset.page); renderLedger(); }));
+}
+
+// ════════════════════════════════════════════
+// NORMAL EDIT MODAL
+// ════════════════════════════════════════════
+function openEditModal(rowIndex) {
+  const r = records.find(r=>r.rowIndex===rowIndex);
+  if (!r) return;
+  editingRow = rowIndex;
+
+  // Locked display fields
+  document.getElementById("eCreditTypeDisplay").value = r.creditType      || "";
+  document.getElementById("eDoctorDisplay").value     = r.doctorName      || "";
+  document.getElementById("eSourceDisplay").value     = r.sourceDate      || "";
+  document.getElementById("eByDisplay").value         = r.enteredBy       || "";
+  document.getElementById("eDescDisplay").value       = r.dutyDescription || "";
+
+  // Editable
+  document.getElementById("eStatus").value   = r.status || "Pending";
+  document.getElementById("eComp").value     = r.compensationDate || "";
+  document.getElementById("eEditedBy").value = session ? session.displayName : "";
+  document.getElementById("eNotes").value    = r.notes || "";
+  document.getElementById("eAlerts").innerHTML = "";
+
+  // Oldest pending warning
+  const oldestWarn = document.getElementById("oldestWarn");
+  if (r.status === "Pending") {
+    const olderPending = records.filter(lr =>
+      lr.doctorName === r.doctorName &&
+      lr.status === "Pending" &&
+      lr.sourceDate < r.sourceDate &&
+      lr.rowIndex !== rowIndex
+    ).sort((a,b) => a.sourceDate < b.sourceDate ? -1 : 1);
+
+    if (olderPending.length > 0) {
+      const oldest = olderPending[0];
+      const daysOld = Math.floor((new Date()-new Date(oldest.sourceDate))/86400000);
+      document.getElementById("oldestWarnDetail").textContent =
+        ` ${olderPending.length} older pending record(s) exist. Oldest: ${oldest.creditType} — ${oldest.sourceDate} (${daysOld} days ago). Consider compensating oldest records first.`;
+      oldestWarn.style.display = "block";
+    } else {
+      oldestWarn.style.display = "none";
+    }
+  } else {
+    oldestWarn.style.display = "none";
+  }
+
+  // Enforce comp date state
+  enforceCompDate();
+  document.getElementById("editModal").classList.add("open");
+}
+
+function closeEditModal() {
+  document.getElementById("editModal").classList.remove("open");
+  editingRow = null;
+  // Reset save button
+  document.getElementById("mSave").disabled = false;
+  document.getElementById("mSave").style.opacity = "";
+}
+
+async function saveEdit() {
+  if (!hasRole("supervisor")) { toast("Unauthorized.", "err"); closeEditModal(); return; }
+  const orig   = records.find(r=>r.rowIndex===editingRow);
+  const status = document.getElementById("eStatus").value;
+  const comp   = document.getElementById("eComp").value;
+  const notes  = document.getElementById("eNotes").value.trim();
+  const editedBy = session ? session.displayName : "";
+
+  const errs = validate({...orig, status, compensationDate:comp}, editingRow, false);
+  showAlerts("eAlerts", errs);
+  if (errs.length) return;
+
+  showLoader("Updating record…");
+  try {
+    await apiFetch("updateRecord", { rowIndex:editingRow, status, compensationDate:comp, editedBy });
+    if (notes !== (orig.notes||"")) {
+      await apiFetch("updateNote", { rowIndex:editingRow, note:notes, editedBy });
+    }
+    toast("Record updated.", "ok");
+    if (status === "Compensated") addActivityNotif("✅", "Record marked Compensated", `${orig.doctorName} — ${orig.creditType} — ${orig.sourceDate}`);
+    if (status === "Blocked")     addActivityNotif("🚫", "Record marked Blocked",     `${orig.doctorName} — ${orig.creditType} — ${orig.sourceDate}`);
+    closeEditModal();
+    await loadAll();
+  } catch(e) { toast("Error: "+e.message,"err"); }
+  finally    { hideLoader(); }
+}
+
+// ════════════════════════════════════════════
+// GROUP REVIEW PANEL
+// ════════════════════════════════════════════
+function setupGroupModal() {
+  document.getElementById("grpClose").addEventListener("click",  closeGroupModal);
+  document.getElementById("grpCancel").addEventListener("click", closeGroupModal);
+  document.getElementById("grpSave").addEventListener("click",   saveGroupDecisions);
+}
+
+function getLinkedRecords(rowIndex) {
+  const r    = records.find(r=>r.rowIndex===rowIndex);
+  if (!r) return [];
+  const flag = getFlag(r);
+
+  if (flag === "Excess" || flag === "Duplicate") {
+    // Get all records on same date with same flag (or that share the date)
+    // For Duplicate: same doctor + same date
+    // For Excess: same date (all doctors)
+    return records.filter(lr => {
+      if (flag === "Excess") return lr.sourceDate === r.sourceDate;
+      if (flag === "Duplicate") return lr.doctorName === r.doctorName && lr.sourceDate === r.sourceDate;
+      return false;
+    }).sort((a,b) => a.rowIndex-b.rowIndex);
+  }
+  return [r];
+}
+
+function openGroupModal(rowIndex) {
+  const r     = records.find(r=>r.rowIndex===rowIndex);
+  if (!r) return;
+  const flag  = getFlag(r);
+  const linked = getLinkedRecords(rowIndex);
+  grpDecisions = {};
+
+  // Title and description
+  const titles = { Duplicate:"⚠️ Review Duplicate Records", Excess:"🔴 Review Excess Records — Same Date" };
+  document.getElementById("grpTitle").textContent = titles[flag] || "Review Flagged Records";
+
+  // Calculate how many need to be blocked
+  const allowed = flag === "Excess" ? 2 : 1;
+  // Count non-blocked (Pending + Compensated) for limit calculation
+  const nonBlocked = linked.filter(lr => lr.status !== "Blocked");
+  const needToBlock = Math.max(0, nonBlocked.length - allowed);
+
+  // Render table
+  renderGroupTable(linked, flag, needToBlock, allowed);
+  document.getElementById("grpNotes").value   = "";
+  document.getElementById("grpAlerts").innerHTML = "";
+  document.getElementById("groupModal").classList.add("open");
+}
+
+function renderGroupTable(linked, flag, needToBlock, allowed) {
+  const tbody = document.getElementById("grpTableBody");
+  const now   = new Date();
+
+  // Count: non-blocked = Pending + Compensated (Blocked excluded)
+  // Compensated records count toward the limit but cannot be acted on
+  const nonBlocked    = linked.filter(lr => lr.status !== "Blocked");
+  const pendingOnly   = linked.filter(lr => lr.status === "Pending");
+  const decided       = Object.keys(grpDecisions).filter(k => grpDecisions[k]==="block").length;
+  const remaining     = needToBlock - decided;
+
+  // Progress bar
+  const prog = document.getElementById("grpProgress");
+  if (remaining <= 0) {
+    prog.className = "grp-progress done";
+    prog.innerHTML = `✅ All decisions made. ${needToBlock} record(s) will be blocked. ${allowed} will remain active.`;
+  } else {
+    prog.className = "grp-progress";
+    prog.innerHTML = `<strong>${remaining}</strong> more pending record(s) need to be blocked. `+
+      `${allowed} allowed (non-blocked total: ${nonBlocked.length} — ${nonBlocked.length - pendingOnly.length} compensated, ${pendingOnly.length} pending).`;
+  }
+
+  tbody.innerHTML = linked.map((lr, idx) => {
+    const locked  = isLocked(lr);
+    const lFlag   = getFlag(lr);
+    const dec     = grpDecisions[lr.rowIndex];
+    let rowCls    = "";
+    if (lr.status === "Blocked") rowCls = "grp-row-locked";
+    else if (dec === "block")    rowCls = "grp-row-block";
+    else if (dec === "leave")    rowCls = "grp-row-leave";
+
+    let actionHtml = "";
+    if (lr.status === "Blocked") {
+      actionHtml = `<span style="font-size:.78rem;color:var(--text-3)">Already Blocked</span>`;
+    } else if (locked) {
+      actionHtml = `<span style="font-size:.78rem;color:var(--text-3)">🔒 Locked</span>`;
+    } else {
+      const blockSel = dec==="block" ? "selected" : "";
+      const leaveSel = dec==="leave" ? "selected" : "";
+      actionHtml = `
+        <button class="decision-btn block ${blockSel}" data-row="${lr.rowIndex}" data-dec="block">Block</button>
+        <button class="decision-btn leave ${leaveSel}" data-row="${lr.rowIndex}" data-dec="leave">Leave</button>`;
+    }
+
+    return `<tr class="${rowCls}">
+      <td>${idx+1}</td>
+      <td><strong>${x(lr.doctorName)}</strong></td>
+      <td style="font-size:.78rem">${x(lr.creditType)}</td>
+      <td style="font-family:var(--mono);font-size:.78rem">${x(lr.sourceDate)}</td>
+      <td style="font-size:.78rem">${x(lr.enteredBy)}</td>
+      <td><span class="badge badge-${(lr.status||"").toLowerCase()}">${x(lr.status)}</span></td>
+      <td>${flagSymbol(lFlag)}</td>
+      <td style="display:flex;gap:5px;flex-wrap:wrap;">${actionHtml}</td>
+    </tr>`;
+  }).join("");
+
+  // Attach decision button listeners
+  tbody.querySelectorAll(".decision-btn").forEach(btn =>
+    btn.addEventListener("click", () => {
+      const row = +btn.dataset.row;
+      const dec = btn.dataset.dec;
+      grpDecisions[row] = dec;
+      // Re-render to update progress and highlights
+      const flag2    = getFlag(records.find(r=>r.rowIndex===linked[0].rowIndex));
+      const allowed2 = flag2==="Excess"?2:1;
+      const nonBlk2  = linked.filter(lr=>lr.status!=="Blocked");
+      const need2    = Math.max(0, nonBlk2.length - allowed2);
+      renderGroupTable(linked, flag2, need2, allowed2);
+    })
+  );
+}
+
+function closeGroupModal() {
+  document.getElementById("groupModal").classList.remove("open");
+  grpDecisions = {};
+}
+
+async function saveGroupDecisions() {
+  if (!hasRole("supervisor")) { toast("Unauthorized.", "err"); return; }
+
+  const decisions = Object.entries(grpDecisions).map(([rowIndex, decision]) => ({
+    rowIndex: parseInt(rowIndex), decision
+  }));
+
+  if (!decisions.length) { document.getElementById("grpAlerts").innerHTML = `<div class="alert alert-warn">No decisions made yet. Please mark each record as Block or Leave.</div>`; return; }
+
+  const notes    = document.getElementById("grpNotes").value.trim();
+  const editedBy = session ? session.displayName : "";
+
+  showLoader("Saving decisions…");
+  try {
+    await apiFetch("saveGroupDecisions", {
+      decisions: JSON.stringify(decisions),
+      editedBy,
+      notes
+    });
+    toast("Decisions saved. Records updated.", "ok");
+    closeGroupModal();
+    await loadAll();
+  } catch(e) { toast("Error: "+e.message,"err"); }
+  finally    { hideLoader(); }
+}
+
+// ════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════
+function renderDash() {
+  const grid      = document.getElementById("dashGrid");
+  const filterDoc = document.getElementById("dashFilter").value;
+  const allNames  = [...new Set([...doctors.map(d=>d.name),...records.map(r=>r.doctorName).filter(Boolean)])].sort();
+  const names     = filterDoc ? allNames.filter(n=>n===filterDoc) : allNames;
+  if (!names.length) { grid.innerHTML=`<div class="empty">No data yet.</div>`; return; }
+  grid.innerHTML = names.map(name => {
+    const rr   = records.filter(r=>r.doctorName===name);
+    const tot  = rr.length;
+    const comp = rr.filter(r=>r.status==="Compensated").length;
+    const pend = rr.filter(r=>r.status==="Pending").length;
+    const blk  = rr.filter(r=>r.status==="Blocked").length;
+    const bal  = tot-comp-blk;
+    const balCls = bal===0?"zero":bal<0?"negative":"";
+    return `<div class="dash-card">
+      <div class="dash-name">${x(name)}</div>
+      <div class="dash-stats">
+        <div><div class="ds-val c-blue">${tot}</div><div class="ds-lbl">Earned</div></div>
+        <div><div class="ds-val c-green">${comp}</div><div class="ds-lbl">Comp.</div></div>
+        <div><div class="ds-val c-amber">${pend}</div><div class="ds-lbl">Pending</div></div>
+        <div><div class="ds-val c-red">${blk}</div><div class="ds-lbl">Blocked</div></div>
+      </div>
+      <div class="bal-row"><div class="bal-label">⚖ Balance</div><div class="bal-value ${balCls}">${bal}</div></div>
+    </div>`;
+  }).join("");
+}
+
+// ════════════════════════════════════════════
+// DOCTORS
+// ════════════════════════════════════════════
+function setupDoctors() {
+  document.getElementById("btnAddDoc").addEventListener("click", async () => {
+    if (!hasRole("supervisor")) { toast("Unauthorized.","err"); return; }
+    const name = document.getElementById("newDocName").value.trim();
+    if (!name) { toast("Enter a doctor name.","err"); return; }
+    showLoader("Adding doctor…");
+    try { await apiFetch("addDoctor",{name}); toast(name+" added.","ok"); document.getElementById("newDocName").value=""; await loadAll(); }
+    catch(e) { toast("Error: "+e.message,"err"); }
+    finally  { hideLoader(); }
+  });
+}
+
+function renderDocList() {
+  const el = document.getElementById("docList");
+  if (!el) return;
+  if (!doctors.length) { el.innerHTML=`<div class="empty">No active doctors.</div>`; return; }
+  el.innerHTML = doctors.map(d=>`<div class="doc-item"><span>${x(d.name)}</span><button class="btn btn-sm btn-danger dbtn" data-name="${x(d.name)}">Deactivate</button></div>`).join("");
+  document.querySelectorAll(".dbtn").forEach(b=>b.addEventListener("click", async ()=>{
+    if (!hasRole("supervisor")) { toast("Unauthorized.","err"); return; }
+    if (!confirm(`⚠️ Warning: Deactivating ${b.dataset.name} will remove them from all dropdown lists immediately. Existing records will not be affected. Are you sure you want to continue?`)) return;
+    showLoader("Deactivating…");
+    try { await apiFetch("deleteDoctor",{name:b.dataset.name}); toast(b.dataset.name+" deactivated.","ok"); await loadAll(); }
+    catch(e) { toast("Error: "+e.message,"err"); }
+    finally  { hideLoader(); }
+  }));
+}
+
+// ════════════════════════════════════════════
+// USERS
+// ════════════════════════════════════════════
+function setupUsers() {
+  document.getElementById("btnAddUser").addEventListener("click", () => { if(hasRole("owner")) openUserModal(null); });
+  document.getElementById("umClose").addEventListener("click",  closeUserModal);
+  document.getElementById("umCancel").addEventListener("click", closeUserModal);
+  document.getElementById("umSave").addEventListener("click",   saveUser);
+}
+
+async function loadUsers() {
+  if (!hasRole("auditor")) { document.getElementById("userList").innerHTML=""; return; }
+  try { const res=await apiFetch("getUsers",{callerRole:session.role}); renderUserList(res.users||[]); }
+  catch(e) { document.getElementById("userList").innerHTML=`<div class="alert alert-err">${x(e.message)}</div>`; }
+}
+
+function renderUserList(users) {
+  const el=document.getElementById("userList"); const isOwner=hasRole("owner");
+  if (!users.length) { el.innerHTML=`<div class="empty">No users found.</div>`; return; }
+  el.innerHTML = users.map(u=>{
+    const editBtn   = isOwner?`<button class="btn btn-sm btn-secondary eu-btn" data-row="${u.rowIndex}">Edit</button>`:"";
+    const toggleBtn = isOwner?`<button class="btn btn-sm ${u.active?"btn-danger":"btn-success"} tu-btn" data-row="${u.rowIndex}">${u.active?"Deactivate":"Activate"}</button>`:"";
+    return `<div class="user-item ${u.active?"":"inactive"}">
+      <div class="user-info">
+        <div class="avatar av-${u.role}" style="width:34px;height:34px;font-size:.85rem;flex-shrink:0;">${x(u.displayName||u.username).charAt(0).toUpperCase()}</div>
+        <div>
+          <div style="font-weight:600;font-size:.9rem;">${x(u.displayName||u.username)}</div>
+          <div class="user-meta">
+            <span class="rbadge rbadge-${u.role}">${u.role}</span>
+            ${!u.active?`<span style="font-size:.72rem;color:var(--text-3);">Inactive</span>`:""}
+            ${u.lastLogin?`<span style="font-size:.72rem;color:var(--text-3);">Last login: ${u.lastLogin}</span>`:""}
+          </div>
+        </div>
+      </div>
+      <div class="user-acts">${editBtn}${toggleBtn}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".eu-btn").forEach(b=>b.addEventListener("click",()=>{ if(hasRole("owner")) openUserModal(parseInt(b.dataset.row)); }));
+  document.querySelectorAll(".tu-btn").forEach(b=>b.addEventListener("click", async()=>{
+    if(!hasRole("owner")) return;
+    showLoader("Updating…");
+    try { await apiFetch("toggleUser",{rowIndex:b.dataset.row,callerRole:session.role}); toast("User updated.","ok"); await loadUsers(); }
+    catch(e) { toast("Error: "+e.message,"err"); }
+    finally  { hideLoader(); }
+  }));
+}
+
+function openUserModal(rowIndex) {
+  editingUserRow=rowIndex;
+  document.getElementById("umTitle").textContent  = rowIndex?"Edit User":"Add User";
+  document.getElementById("umPwHint").textContent  = rowIndex?"(leave blank to keep current)":"*";
+  document.getElementById("umAlerts").innerHTML   = "";
+  document.getElementById("umDisplayName").value  = "";
+  document.getElementById("umUsername").value     = "";
+  document.getElementById("umPassword").value     = "";
+  document.getElementById("umRole").value         = "viewer";
+  if (rowIndex) {
+    const btn=document.querySelector(`.eu-btn[data-row="${rowIndex}"]`);
+    if(btn){const item=btn.closest(".user-item"); const dn=item.querySelector("[style*='font-weight:600']")?.textContent?.trim()||""; const role=item.querySelector(".rbadge")?.textContent?.trim()||"viewer"; document.getElementById("umDisplayName").value=dn; document.getElementById("umRole").value=role;}
+  }
+  document.getElementById("userModal").classList.add("open");
+  setTimeout(()=>document.getElementById("umDisplayName").focus(),100);
+}
+
+function closeUserModal() { document.getElementById("userModal").classList.remove("open"); editingUserRow=null; }
+
+async function saveUser() {
+  if(!hasRole("owner")){document.getElementById("umAlerts").innerHTML=`<div class="alert alert-err">Unauthorized.</div>`;return;}
+  const displayName=document.getElementById("umDisplayName").value.trim();
+  const username   =document.getElementById("umUsername").value.trim();
+  const password   =document.getElementById("umPassword").value.trim();
+  const role       =document.getElementById("umRole").value;
+  const alertEl    =document.getElementById("umAlerts");
+  alertEl.innerHTML="";
+  if(!displayName){alertEl.innerHTML=`<div class="alert alert-err">Display name is required.</div>`;return;}
+  if(!editingUserRow&&!username){alertEl.innerHTML=`<div class="alert alert-err">Username is required.</div>`;return;}
+  if(!editingUserRow&&password.length<4){alertEl.innerHTML=`<div class="alert alert-err">Password must be at least 4 characters.</div>`;return;}
+  showLoader(editingUserRow?"Updating user…":"Adding user…");
+  try {
+    if(editingUserRow) await apiFetch("updateUser",{rowIndex:editingUserRow,displayName,username,password,role,callerRole:session.role});
+    else               await apiFetch("addUser",{displayName,username,password,role,callerRole:session.role});
+    toast(editingUserRow?"User updated.":"User added.","ok");
+    closeUserModal(); await loadUsers();
+  } catch(e){alertEl.innerHTML=`<div class="alert alert-err">${x(e.message)}</div>`;}
+  finally{hideLoader();}
+}
+
+// ════════════════════════════════════════════
+// PROFILE
+// ════════════════════════════════════════════
+function setupProfile() {
+  document.getElementById("btnChangePw").addEventListener("click", async()=>{
+    const cur=document.getElementById("pwCurrent").value.trim();
+    const nw =document.getElementById("pwNew").value.trim();
+    const cf =document.getElementById("pwConfirm").value.trim();
+    const al =document.getElementById("pwAlerts");
+    al.innerHTML="";
+    if(!cur||!nw||!cf){al.innerHTML=`<div class="alert alert-err">All fields are required.</div>`;return;}
+    if(nw.length<4)    {al.innerHTML=`<div class="alert alert-err">New password must be at least 4 characters.</div>`;return;}
+    if(nw!==cf)        {al.innerHTML=`<div class="alert alert-err">New passwords do not match.</div>`;return;}
+    showLoader("Updating password…");
+    try {
+      await apiFetch("changePassword",{username:session.username,oldPassword:cur,newPassword:nw});
+      al.innerHTML=`<div class="alert alert-ok">Password updated successfully.</div>`;
+      ["pwCurrent","pwNew","pwConfirm"].forEach(id=>document.getElementById(id).value="");
+      toast("Password updated.","ok");
+    } catch(e){al.innerHTML=`<div class="alert alert-err">${x(e.message)}</div>`;}
+    finally{hideLoader();}
+  });
+}
+
+// ════════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════════
+function setupNav() {
+  document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>switchTab(btn.dataset.tab)));
+  document.getElementById("dashFilter").addEventListener("change", renderDash);
+}
+
+function switchTab(tabName) {
+  const tabAccess={entry:"coordinator",ledger:"auditor",dash:"viewer",doctors:"supervisor",users:"auditor",stats:"auditor",profile:"viewer"};
+  // Stats: exact auditor OR supervisor/owner — never coordinator
+  if (tabName==="stats") {
+    const rlSt = ROLE_LEVEL[session.role]||0;
+    const okSt = (rlSt===ROLE_LEVEL["auditor"]) || (rlSt>=ROLE_LEVEL["supervisor"]);
+    if (!okSt) { switchTab(hasRole("coordinator")?"entry":"dash"); return; }
+  } else if(!hasRole(tabAccess[tabName]||"owner")){
+    const fb=hasRole("coordinator")?"entry":hasRole("auditor")?"ledger":"dash";
+    switchTab(fb); return;
+  }
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  const btn=document.querySelector(`.nav-btn[data-tab="${tabName}"]`);
+  const sec=document.getElementById("tab-"+tabName);
+  if(btn)btn.classList.add("active");
+  if(sec)sec.classList.add("active");
+  if(tabName==="users")  loadUsers();
+  if(tabName==="stats")  renderStats();
+  updateMobActive(tabName);
+}
+
+// ════════════════════════════════════════════
+// TAP TOOLTIP
+// ════════════════════════════════════════════
+function showTapTooltip(el, text) {
+  const tt = document.getElementById("tapTooltip");
+  tt.textContent = text;
+  tt.classList.add("show");
+  const rect = el.getBoundingClientRect();
+  let top  = rect.bottom + 6 + window.scrollY;
+  let left = rect.left + window.scrollX;
+  if (left + 270 > window.innerWidth) left = window.innerWidth - 278;
+  if (left < 8) left = 8;
+  tt.style.top  = top + "px";
+  tt.style.left = left + "px";
+}
+document.addEventListener("click", () => {
+  document.getElementById("tapTooltip").classList.remove("show");
+});
+
+// ════════════════════════════════════════════
+// ONE-TIME LEDGER TIP
+// ════════════════════════════════════════════
+function showLedgerTip() {
+  // Only on mobile (≤700px) and only if not dismissed before
+  if (window.innerWidth > 700) return;
+  if (localStorage.getItem("ledgerTipDismissed")) return;
+  document.getElementById("ledgerTip").style.display = "flex";
+}
+function dismissLedgerTip() {
+  document.getElementById("ledgerTip").style.display = "none";
+  try { localStorage.setItem("ledgerTipDismissed", "1"); } catch(e) {}
+}
+
+// ════════════════════════════════════════════
+// VIEW RECORD MODAL
+// ════════════════════════════════════════════
+function setupViewModal() {
+  document.getElementById("viewClose").addEventListener("click",  closeViewModal);
+  document.getElementById("viewCancel").addEventListener("click", closeViewModal);
+}
+
+function closeViewModal() {
+  document.getElementById("viewModal").classList.remove("open");
+}
+
+function openViewModal(rowIndex) {
+  const r = records.find(r => r.rowIndex === rowIndex);
+  if (!r) return;
+  const flag   = getFlag(r);
+  const locked = isLocked(r);
+
+  // Build view content
+  const body = document.getElementById("viewModalBody");
+  function field(label, value, mono) {
+    const isEmpty = !value || value.trim() === "";
+    return `<div class="view-field">
+      <div class="view-label">${label}</div>
+      <div class="view-value ${mono?"mono":""} ${isEmpty?"empty":""}">${isEmpty ? "—" : x(value)}</div>
+    </div>`;
+  }
+  function fieldCompact(label, value) {
+    const isEmpty = !value || value.trim() === "";
+    return `<div class="view-field">
+      <div class="view-label">${label}</div>
+      <div class="view-value ${isEmpty?"empty":"compact"}">${isEmpty ? "—" : x(value)}</div>
+    </div>`;
+  }
+  body.innerHTML = `
+    <div class="view-grid">
+      ${field("Doctor Name",       r.doctorName)}
+      ${field("Credit Type",       r.creditType)}
+      ${field("Source Date",       r.sourceDate,       true)}
+      ${field("Status",            r.status)}
+      ${field("Compensation Date", r.compensationDate, true)}
+      ${field("Flag",              flag === "OK" ? "Normal" : flag)}
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;"/>
+    ${fieldCompact("Description", r.dutyDescription)}
+    ${fieldCompact("Notes",       r.notes)}
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;"/>
+    <div class="view-grid">
+      ${field("Entered By",  r.enteredBy)}
+      ${field("Entry Date",  r.entryDate,  true)}
+      ${field("Edited By",   r.editedBy)}
+      ${field("Edited Date", r.editedDate, true)}
+    </div>`;
+
+  // Action buttons in footer
+  const foot = document.getElementById("viewModalFoot");
+  foot.innerHTML = `<button class="btn btn-secondary" id="viewCancel">Close</button>`;
+  document.getElementById("viewCancel").addEventListener("click", closeViewModal);
+
+  if (hasRole("supervisor") && !locked) {
+    if (flag === "Duplicate" || flag === "Excess") {
+      const btn = document.createElement("button");
+      btn.className = "btn btn-amber";
+      btn.textContent = "Review Flagged";
+      btn.addEventListener("click", () => { closeViewModal(); openGroupModal(rowIndex); });
+      foot.appendChild(btn);
+    } else {
+      const btn = document.createElement("button");
+      btn.className = "btn btn-primary";
+      btn.textContent = "Edit Record";
+      btn.addEventListener("click", () => { closeViewModal(); openEditModal(rowIndex); });
+      foot.appendChild(btn);
+    }
+  }
+
+  document.getElementById("viewModalTitle").textContent =
+    locked ? "Record Details (Locked)" : "Record Details";
+  document.getElementById("viewModal").classList.add("open");
+}
+
+// ════════════════════════════════════════════
+// NOTIFICATIONS
+// ════════════════════════════════════════════
+let activeNotifTab  = "flags";
+let activityNotifs  = []; // stored in localStorage
+
+function setupNotifications() {
+  if (!session) return;
+  const isCoordinator = session.role === "coordinator";
+
+  // Hide Flags and Overdue tabs for Coordinator
+  if (isCoordinator) {
+    document.querySelector(".notif-tab[data-ntab='flags']").style.display   = "none";
+    document.querySelector(".notif-tab[data-ntab='overdue']").style.display = "none";
+    // Default to activity tab for coordinator
+    activeNotifTab = "activity";
+    document.querySelectorAll(".notif-tab").forEach(t => t.classList.remove("active"));
+    document.querySelector(".notif-tab[data-ntab='activity']").classList.add("active");
+  }
+
+  document.getElementById("btnNotif").addEventListener("click", () => {
+    const panel = document.getElementById("notifPanel");
+    panel.classList.toggle("open");
+    if (panel.classList.contains("open")) renderNotifTab(activeNotifTab);
+  });
+  document.getElementById("notifClose").addEventListener("click", () => {
+    document.getElementById("notifPanel").classList.remove("open");
+  });
+  document.querySelectorAll(".notif-tab").forEach(t =>
+    t.addEventListener("click", () => {
+      activeNotifTab = t.dataset.ntab;
+      document.querySelectorAll(".notif-tab").forEach(x => x.classList.remove("active"));
+      t.classList.add("active");
+      renderNotifTab(activeNotifTab);
+    })
+  );
+  document.getElementById("btnClearActivity").addEventListener("click", () => {
+    activityNotifs = [];
+    saveActivityNotifs();
+    renderNotifTab("activity");
+    updateNotifBadge();
+  });
+  // Load saved activity notifs
+  try { activityNotifs = JSON.parse(localStorage.getItem("compoff_activity") || "[]"); } catch(e) { activityNotifs = []; }
+  // Close panel when clicking outside
+  document.addEventListener("click", e => {
+    const panel   = document.getElementById("notifPanel");
+    const btn     = document.getElementById("btnNotif");
+    const btnMob  = document.getElementById("btnNotifMob");
+    if (panel.classList.contains("open")
+        && !panel.contains(e.target)
+        && !btn.contains(e.target)
+        && !(btnMob && btnMob.contains(e.target))) {
+      panel.classList.remove("open");
+    }
+  });
+}
+
+function saveActivityNotifs() {
+  try { localStorage.setItem("compoff_activity", JSON.stringify(activityNotifs.slice(0, 50))); } catch(e) {}
+}
+
+function addActivityNotif(icon, title, detail) {
+  activityNotifs.unshift({ icon, title, detail, time: new Date().toLocaleString(), id: Date.now() });
+  activityNotifs = activityNotifs.slice(0, 50);
+  saveActivityNotifs();
+  updateNotifBadge();
+}
+
+function updateNotifBadge() {
+  if (!session) return;
+  const isCoordinator = session.role === "coordinator";
+
+  // Flags and Overdue — only for auditor and above
+  const now          = new Date();
+  const flagCount    = hasRole("auditor")
+    ? records.filter(r => r.flag === "Duplicate" || r.flag === "Excess").length
+    : 0;
+  const overdueCount = hasRole("auditor")
+    ? records.filter(r => r.status === "Pending" && r.sourceDate &&
+        (now - new Date(r.sourceDate)) > 4*30.4*86400000).length
+    : 0;
+
+  // Activity — for coordinator it's new entries only (filtered at render time)
+  const activityCount = activityNotifs.length;
+
+  // Update tab badges
+  const ntbF = document.getElementById("ntbFlags");
+  const ntbO = document.getElementById("ntbOverdue");
+  const ntbA = document.getElementById("ntbActivity");
+
+  // Coordinator only sees Activity tab — hide Flags and Overdue tab badges
+  ntbF.textContent = flagCount;      ntbF.style.display = (!isCoordinator && flagCount)    ? "flex" : "none";
+  ntbO.textContent = overdueCount;   ntbO.style.display = (!isCoordinator && overdueCount) ? "flex" : "none";
+  ntbA.textContent = activityCount;  ntbA.style.display = activityCount ? "flex" : "none";
+
+  // Main bell badge — Flags + Overdue for auditor+, nothing for coordinator
+  const total = isCoordinator ? 0 : (flagCount + overdueCount);
+  const badge = document.getElementById("notifBadge");
+  badge.textContent = total > 99 ? "99+" : total;
+  badge.classList.toggle("show", total > 0);
+  const mobBadge = document.getElementById("notifBadgeMob");
+  if (mobBadge) { mobBadge.textContent = badge.textContent; mobBadge.classList.toggle("show", total > 0); }
+  // Also show/hide mob bell based on desktop bell visibility
+  const mobBell = document.getElementById("btnNotifMob");
+  if (mobBell) {
+    const deskBell = document.getElementById("btnNotif");
+    if (deskBell && !deskBell.classList.contains("hidden")) mobBell.classList.remove("hidden");
+  }
+}
+
+function renderNotifTab(tab) {
+  const body      = document.getElementById("notifBody");
+  const clearAll  = document.getElementById("notifClearAll");
+  const now       = new Date();
+
+  if (tab === "flags") {
+    clearAll.style.display = "none";
+    const flagged = records.filter(r => r.flag === "Duplicate" || r.flag === "Excess");
+    if (!flagged.length) { body.innerHTML = `<div class="notif-empty">No flagged records.</div>`; return; }
+    body.innerHTML = flagged.map(r => `
+      <div class="notif-item">
+        <div class="notif-icon">${r.flag === "Duplicate" ? "⚠️" : "🔴"}</div>
+        <div class="notif-content">
+          <div class="notif-title">${x(r.flag)} — ${x(r.doctorName)}</div>
+          <div class="notif-detail">${x(r.creditType)} · ${x(r.sourceDate)} · Entered by ${x(r.enteredBy)}</div>
+        </div>
+      </div>`).join("");
+  }
+
+  else if (tab === "overdue") {
+    clearAll.style.display = "none";
+    const overdue = records.filter(r => r.status === "Pending" && r.sourceDate &&
+      (now - new Date(r.sourceDate)) > 4*30.4*86400000)
+      .sort((a,b) => a.sourceDate < b.sourceDate ? -1 : 1);
+    if (!overdue.length) { body.innerHTML = `<div class="notif-empty">No overdue records.</div>`; return; }
+    body.innerHTML = overdue.map(r => {
+      const days    = Math.floor((now - new Date(r.sourceDate)) / 86400000);
+      const icon    = days > 180 ? "🔴" : "🟠";
+      return `<div class="notif-item">
+        <div class="notif-icon">${icon}</div>
+        <div class="notif-content">
+          <div class="notif-title">${x(r.doctorName)} — ${x(r.creditType)}</div>
+          <div class="notif-detail">${x(r.sourceDate)} · Pending ${days} days</div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  else if (tab === "activity") {
+    // Coordinator sees only new entry notifications
+    const isCoordinator = session && session.role === "coordinator";
+    const visibleNotifs = isCoordinator
+      ? activityNotifs.filter(n => n.icon === "📝")
+      : activityNotifs;
+    clearAll.style.display = visibleNotifs.length ? "block" : "none";
+    if (!visibleNotifs.length) { body.innerHTML = `<div class="notif-empty">No recent activity.</div>`; return; }
+    body.innerHTML = visibleNotifs.map(n => `
+      <div class="notif-item">
+        <div class="notif-icon">${n.icon}</div>
+        <div class="notif-content">
+          <div class="notif-title">${x(n.title)}</div>
+          <div class="notif-detail">${x(n.detail)} · ${x(n.time)}</div>
+        </div>
+        <button class="notif-dismiss" data-id="${n.id}" title="Dismiss">✕</button>
+      </div>`).join("");
+    body.querySelectorAll(".notif-dismiss").forEach(btn =>
+      btn.addEventListener("click", () => {
+        activityNotifs = activityNotifs.filter(n => n.id !== parseInt(btn.dataset.id));
+        saveActivityNotifs();
+        renderNotifTab("activity");
+        updateNotifBadge();
+      })
+    );
+  }
+}
+
+// ════════════════════════════════════════════
+// MOBILE BOTTOM NAV
+// ════════════════════════════════════════════
+function setupMobileNav() {
+  // Show/hide mobile buttons based on role
+  if (hasRole("coordinator")) document.getElementById("mob-entry").style.display  = "";
+  else                        document.getElementById("mob-entry").style.display  = "none";
+  const safeShow = id => { const el=document.getElementById(id); if(el) el.classList.remove("hidden"); };
+  if (hasRole("supervisor"))  safeShow("mob-more-doctors");
+  if (hasRole("auditor"))     safeShow("mob-more-users");
+  const rl2 = ROLE_LEVEL[session.role]||0;
+  if (rl2 === ROLE_LEVEL["auditor"] || rl2 >= ROLE_LEVEL["supervisor"]) safeShow("mob-more-stats");
+
+  document.querySelectorAll(".mob-btn[data-mob]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      closeMobMore();
+      switchTab(btn.dataset.mob);
+      updateMobActive(btn.dataset.mob);
+    })
+  );
+
+  document.getElementById("mob-more").addEventListener("click", (e) => {
+    e.stopPropagation();
+    document.getElementById("mobMoreMenu").classList.toggle("open");
+  });
+
+  document.querySelectorAll(".mob-more-item[data-mob]").forEach(item =>
+    item.addEventListener("click", () => {
+      closeMobMore();
+      switchTab(item.dataset.mob);
+      updateMobActive(item.dataset.mob);
+    })
+  );
+
+  document.addEventListener("click", e => {
+    if (!document.getElementById("mobMoreMenu").contains(e.target) &&
+        !document.getElementById("mob-more").contains(e.target)) {
+      closeMobMore();
+    }
+  });
+}
+
+function closeMobMore() { document.getElementById("mobMoreMenu").classList.remove("open"); }
+
+function updateMobActive(tabName) {
+  document.querySelectorAll(".mob-btn[data-mob]").forEach(b =>
+    b.classList.toggle("active", b.dataset.mob === tabName)
+  );
+}
+
+// ════════════════════════════════════════════
+// SESSION HISTORY
+// ════════════════════════════════════════════
+function setupSessionHistory() {
+  if (!hasRole("owner")) return;
+  document.getElementById("sessionHistoryCard").style.display = "block";
+  document.getElementById("btnRefreshHistory").addEventListener("click", loadSessionHistory);
+  loadSessionHistory();
+}
+
+async function loadSessionHistory() {
+  const el = document.getElementById("historyList");
+  el.innerHTML = `<div class="spinner"></div>`;
+  try {
+    const res = await apiFetch("getLoginHistory", { callerRole: session.role });
+    renderSessionHistory(res.history || []);
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-err" style="margin:12px;">${x(e.message)}</div>`;
+  }
+}
+
+function renderSessionHistory(history) {
+  const el = document.getElementById("historyList");
+  if (!history.length) { el.innerHTML = `<div class="empty">No login history yet.</div>`; return; }
+  el.innerHTML = history.map(h => `
+    <div class="history-item">
+      <div class="avatar av-${h.role}" style="width:28px;height:28px;font-size:.72rem;flex-shrink:0;">
+        ${x(h.displayName||h.username).charAt(0).toUpperCase()}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.84rem;">${x(h.displayName||h.username)}</div>
+        <div style="font-size:.74rem;color:var(--text-3);">${x(h.role)}</div>
+      </div>
+      <div class="history-time">${x(h.loginTime)}</div>
+    </div>`).join("");
+}
+
+// ════════════════════════════════════════════
+// STATISTICS
+// ════════════════════════════════════════════
+let chartInstances = {};
+
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function renderStats() {
+  const rlRs = ROLE_LEVEL[session?session.role:"viewer"]||0;
+  if (rlRs !== ROLE_LEVEL["auditor"] && rlRs < ROLE_LEVEL["supervisor"]) return;
+  const now = new Date();
+
+  // Year filter
+  const yearFilterEl  = document.getElementById("yearFilter");
+  const selectedYear  = yearFilterEl ? (yearFilterEl.dataset.selected || "all") : "all";
+  const availableYears = [...new Set(records.map(r => r.entryDate ? r.entryDate.substring(0,4) : null).filter(Boolean))].sort();
+
+  // Rebuild year buttons cleanly each time
+  if (yearFilterEl) {
+    yearFilterEl.innerHTML = "";
+    const makeBtn = (label, val) => {
+      const b = document.createElement("button");
+      b.className = "btn btn-sm " + (selectedYear===val ? "btn-primary" : "btn-secondary");
+      b.textContent = label;
+      b.addEventListener("click", () => { yearFilterEl.dataset.selected = val; renderStats(); });
+      yearFilterEl.appendChild(b);
+    };
+    makeBtn("All time", "all");
+    availableYears.forEach(y => makeBtn(y, y));
+  }
+
+  // Filter records by selected year
+  const all  = selectedYear === "all" ? records : records.filter(r => r.entryDate && r.entryDate.startsWith(selectedYear));
+  const comp = all.filter(r => r.status === "Compensated");
+
+  // ── Stat cards ──────────────────────────────────────────
+  const totalEarned = all.length;
+  const totalComp   = comp.length;
+  const totalPend   = records.filter(r => r.status === "Pending").length;
+  const totalBlocked= records.filter(r => r.status === "Blocked").length;
+
+  // Average days to compensation
+  let avgDays = "—";
+  const compWithDates = comp.filter(r => r.sourceDate && r.compensationDate);
+  if (compWithDates.length) {
+    const total = compWithDates.reduce((sum, r) => {
+      return sum + (new Date(r.compensationDate) - new Date(r.sourceDate)) / 86400000;
+    }, 0);
+    avgDays = Math.round(total / compWithDates.length);
+  }
+
+  document.getElementById("statCards").innerHTML = [
+    [totalEarned,  "Total Credits Earned"],
+    [totalComp,    "Compensated"],
+    [totalPend,    "Pending"],
+    [totalBlocked, "Blocked"],
+    [avgDays === "—" ? "—" : avgDays + "d", "Avg Days to Comp."],
+    [records.filter(r => r.status==="Pending" && r.sourceDate &&
+      (now-new Date(r.sourceDate)) > 4*30.4*86400000).length, "Overdue (4+ Months)"],
+  ].map(([v,l]) => `<div class="stat-card"><div class="stat-card-val">${v}</div><div class="stat-card-lbl">${l}</div></div>`).join("");
+
+  // ── Chart colors ─────────────────────────────────────────
+  const isDark = document.body.classList.contains("dark");
+  const gridColor  = isDark ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.06)";
+  const textColor  = isDark ? "#94a3b8" : "#4a5568";
+  const barColor   = "#1a56db";
+  const barColor2  = "#0891b2";
+
+  // ── Credits per month (last 12) ───────────────────────────
+  const months = [];
+  const monthCounts = [];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+    const label = d.toLocaleString("default", { month:"short", year:"2-digit" });
+    months.push(label);
+    monthCounts.push(all.filter(r => r.entryDate && r.entryDate.startsWith(key)).length);
+  }
+  destroyChart("chartMonth");
+  chartInstances["chartMonth"] = new Chart(document.getElementById("chartMonth"), {
+    type: "bar",
+    data: { labels: months, datasets: [{ label: "Credits", data: monthCounts, backgroundColor: barColor, borderRadius: 4 }] },
+    options: { responsive: true, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } },
+                y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor }, beginAtZero: true } } }
+  });
+
+  // ── Credits by type (pie) ─────────────────────────────────
+  const types = ["Public Holiday Duty","Post-Call Coverage","Emergency Extra Coverage","Other"];
+  const typeCounts = types.map(t => all.filter(r => r.creditType === t).length);
+  const typeColors = ["#1a56db","#0891b2","#0d7a4a","#b45309"];
+  destroyChart("chartType");
+  chartInstances["chartType"] = new Chart(document.getElementById("chartType"), {
+    type: "doughnut",
+    data: { labels: types, datasets: [{ data: typeCounts, backgroundColor: typeColors, borderWidth: 2, borderColor: isDark?"#1a1f2e":"#fff" }] },
+    options: { responsive: true, plugins: { legend: { position: "bottom", labels: { color: textColor, font: { size: 11 }, padding: 10 } } } }
+  });
+
+  // ── Credits per year ─────────────────────────────────────
+  const yearMap = {};
+  all.forEach(r => {
+    if (r.entryDate) { const y = r.entryDate.substring(0,4); yearMap[y] = (yearMap[y]||0) + 1; }
+  });
+  const chartYears = Object.keys(yearMap).sort();
+  destroyChart("chartYear");
+  chartInstances["chartYear"] = new Chart(document.getElementById("chartYear"), {
+    type: "bar",
+    data: { labels: chartYears, datasets: [{ label: "Credits", data: chartYears.map(y=>yearMap[y]), backgroundColor: barColor2, borderRadius: 4 }] },
+    options: { responsive: true, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: textColor }, grid: { color: gridColor } },
+                y: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor }, beginAtZero: true } } }
+  });
+
+  // ── Credits by doctor (horizontal bar) ───────────────────
+  const docMap = {};
+  all.forEach(r => { if (r.doctorName) docMap[r.doctorName] = (docMap[r.doctorName]||0) + 1; });
+  const docNames  = Object.keys(docMap).sort((a,b) => docMap[b]-docMap[a]).slice(0,10);
+  const docCounts = docNames.map(d => docMap[d]);
+  destroyChart("chartDoctor");
+  chartInstances["chartDoctor"] = new Chart(document.getElementById("chartDoctor"), {
+    type: "bar",
+    data: { labels: docNames, datasets: [{ label: "Credits", data: docCounts, backgroundColor: "#7c3aed", borderRadius: 4 }] },
+    options: { indexAxis: "y", responsive: true, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor }, beginAtZero: true },
+                y: { ticks: { color: textColor, font: { size: 11 } }, grid: { color: gridColor } } } }
+  });
+
+  // ── Overdue table ─────────────────────────────────────────
+  const overdue = all.filter(r =>
+    r.status === "Pending" && r.sourceDate &&
+    (now - new Date(r.sourceDate)) > 4*30.4*86400000
+  ).sort((a,b) => a.sourceDate < b.sourceDate ? -1 : 1);
+
+  const tbody = document.getElementById("overdueBody");
+  if (!overdue.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty">No overdue records.</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = overdue.map(r => {
+    const days  = Math.floor((now - new Date(r.sourceDate)) / 86400000);
+    const is4m  = days >= 120 && days < 180;
+    const is6m  = days >= 180 && days < 365;
+    const is1yr = days >= 365;
+    const rowCls= is1yr ? "row-od-1yr" : is6m ? "row-od-6m" : "row-od-4m";
+    return `<tr class="overdue-row ${rowCls}" data-doctor="${x(r.doctorName)}">
+      <td><strong>${x(r.doctorName)}</strong></td>
+      <td style="font-size:.82rem">${x(r.creditType)}</td>
+      <td style="font-family:var(--mono);font-size:.82rem">${x(r.sourceDate)}</td>
+      <td style="font-family:var(--mono);font-size:.82rem;font-weight:600">${days} days</td>
+      <td class="od-check">${is4m ? "🟠" : ""}</td>
+      <td class="od-check">${is6m ? "🟠" : ""}</td>
+      <td class="od-check">${is1yr ? "🔴" : ""}</td>
+    </tr>`;
+  }).join("");
+
+  // Click row → jump to ledger filtered by doctor
+  tbody.querySelectorAll(".overdue-row").forEach(row => {
+    row.addEventListener("click", () => {
+      const doc = row.dataset.doctor;
+      document.getElementById("fFDoc").value = doc;
+      document.getElementById("fFStat").value = "Pending";
+      currentPage = 1;
+      switchTab("ledger");
+      renderLedger();
+      toast("Showing pending records for " + doc, "ok");
+    });
+  });
+}
+
+// ════════════════════════════════════════════
+// EXPORT PDF
+// ════════════════════════════════════════════
+function setupExport() {
+  const btnL = document.getElementById("btnExportLedger");
+  const btnD = document.getElementById("btnExportDash");
+  const btnS = document.getElementById("btnExportStats");
+  if (btnL) btnL.addEventListener("click", exportLedgerPDF);
+  if (btnD) btnD.addEventListener("click", exportDashPDF);
+  if (btnS) btnS.addEventListener("click", exportStatsPDF);
+}
+
+function exportLedgerPDF() {
+  const rows = filtered();
+  if (!rows.length) { toast("No records to export.", "warn"); return; }
+
+  const now    = new Date().toLocaleDateString();
+  const filters = getActiveFilters();
+
+  let html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Comp-Off Ledger Export</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 10px; color: #1a2035; margin: 20px; }
+    h1   { font-size: 14px; margin-bottom: 4px; color: #1a2035; }
+    .sub { font-size: 9px; color: #6b7280; margin-bottom: 14px; }
+    table{ width:100%; border-collapse:collapse; font-size:9px; }
+    thead th { background:#1a2035; color:#fff; padding:5px 6px; text-align:left; font-size:8px; text-transform:uppercase; }
+    tbody tr:nth-child(even) td { background:#f8f9fb; }
+    tbody td { padding:4px 6px; border-bottom:1px solid #eee; vertical-align:top; }
+    .badge-pending      { color:#b45309; font-weight:600; }
+    .badge-compensated  { color:#0d7a4a; font-weight:600; }
+    .badge-blocked      { color:#b91c1c; font-weight:600; }
+    .footer { margin-top:14px; font-size:8px; color:#9ca3af; border-top:1px solid #eee; padding-top:6px; }
+  </style></head><body>
+  <h1>Comp-Off Tracker — Credits Ledger</h1>
+  <div class="sub">Exported: ${now}${filters ? " | Filters: " + filters : ""} | Total records: ${rows.length}</div>
+  <table><thead><tr>
+    <th>Type</th><th>Description</th><th>Doctor</th><th>Source Date</th><th>Status</th>
+    <th>Comp. Date</th><th>Entered By</th><th>Entry Date</th><th>Flag</th>
+  </tr></thead><tbody>`;
+
+  rows.forEach(r => {
+    html += `<tr>
+      <td>${esc(r.creditType)}</td>
+      <td style="color:#6b7280;font-size:8.5px;">${esc(r.dutyDescription||'')}</td>
+      <td><strong>${esc(r.doctorName)}</strong></td>
+      <td>${esc(r.sourceDate)}</td>
+      <td><span class="badge-${(r.status||"").toLowerCase()}">${esc(r.status)}</span></td>
+      <td>${esc(r.compensationDate)}</td>
+      <td>${esc(r.enteredBy)}</td>
+      <td>${esc(r.entryDate)}</td>
+      <td>${esc(r.flag||"OK")}</td>
+    </tr>`;
+  });
+
+  const expBy = session ? session.displayName : "";
+  html += `</tbody></table>
+  <div class="footer">
+    <div>Export Date: ${now} &nbsp;|&nbsp; Exported by: ${esc(expBy)} &nbsp;|&nbsp; Records: ${rows.length}</div>
+    <div style="margin-top:2px;">&copy; Comp-Off Tracker &mdash; Department of Radiology, Khoula Hospital</div>
+  </div>
+  
+<script>
+(function(){
+  let deferredPrompt = null;
+  const installBtn = document.getElementById('installAppBtn');
+  const iosHint = document.getElementById('installIosHint');
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  function showInstallButton(){ if (installBtn && !isStandalone) installBtn.classList.remove('hidden'); }
+  function hideInstallButton(){ if (installBtn) installBtn.classList.add('hidden'); }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showInstallButton();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    hideInstallButton();
+    if (iosHint) iosHint.classList.add('hidden');
+    if (typeof toast === 'function') toast('App installed successfully.', 'ok');
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        try { await deferredPrompt.userChoice; } catch (e) {}
+        deferredPrompt = null;
+        return;
+      }
+      if (isIos && !isStandalone) {
+        if (iosHint) {
+          iosHint.classList.remove('hidden');
+          setTimeout(() => iosHint.classList.add('hidden'), 5000);
+        }
+        return;
+      }
+      if (typeof toast === 'function') toast('Open the hosted app in Chrome or Safari to install it.', 'warn');
+    });
+  }
+
+  if (isIos && !isStandalone) showInstallButton();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('SW registration failed', err));
+    });
+  }
+})();
+</script>
+
+</body></html>`;
+
+  printWindow(html, "Comp-Off_Ledger_Export");
+}
+
+function exportDashPDF() {
+  const now       = new Date().toLocaleDateString();
+  const filterDoc = document.getElementById("dashFilter").value;
+  const allNames  = [...new Set([...doctors.map(d=>d.name),...records.map(r=>r.doctorName).filter(Boolean)])].sort();
+  const names     = filterDoc ? allNames.filter(n=>n===filterDoc) : allNames;
+
+  let html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Comp-Off Dashboard Export</title>
+  <style>
+    body { font-family:Arial,sans-serif; font-size:10px; color:#1a2035; margin:20px; }
+    h1   { font-size:14px; margin-bottom:4px; }
+    .sub { font-size:9px; color:#6b7280; margin-bottom:14px; }
+    table{ width:100%; border-collapse:collapse; }
+    thead th { background:#1a2035; color:#fff; padding:6px 8px; text-align:left; font-size:9px; text-transform:uppercase; }
+    tbody tr:nth-child(even) td { background:#f8f9fb; }
+    tbody td { padding:5px 8px; border-bottom:1px solid #eee; font-size:10px; }
+    .bal { font-weight:700; font-size:12px; color:#1a56db; }
+    .bal.neg { color:#b91c1c; }
+    .footer { margin-top:14px; font-size:8px; color:#9ca3af; border-top:1px solid #eee; padding-top:6px; }
+  </style></head><body>
+  <h1>Comp-Off Tracker — Doctor Balance Summary</h1>
+  <div class="sub">Exported: ${now}${filterDoc?" | Doctor: "+filterDoc:""}</div>
+  <table><thead><tr>
+    <th>Doctor</th><th>Earned</th><th>Compensated</th><th>Pending</th><th>Blocked</th><th>Balance</th>
+  </tr></thead><tbody>`;
+
+  names.forEach(name => {
+    const rr   = records.filter(r=>r.doctorName===name);
+    const tot  = rr.length;
+    const comp = rr.filter(r=>r.status==="Compensated").length;
+    const pend = rr.filter(r=>r.status==="Pending").length;
+    const blk  = rr.filter(r=>r.status==="Blocked").length;
+    const bal  = tot-comp-blk;
+    html += `<tr>
+      <td><strong>${esc(name)}</strong></td>
+      <td>${tot}</td><td>${comp}</td><td>${pend}</td><td>${blk}</td>
+      <td><span class="bal ${bal<0?"neg":""}">${bal}</span></td>
+    </tr>`;
+  });
+
+  const expByDash = session ? session.displayName : "";
+  html += `</tbody></table>
+  <div class="footer">
+    <div>Export Date: ${now} &nbsp;|&nbsp; Exported by: ${esc(expByDash)} &nbsp;|&nbsp; Doctors: ${names.length}</div>
+    <div style="margin-top:2px;">&copy; Comp-Off Tracker &mdash; Department of Radiology, Khoula Hospital</div>
+  </div>
+  </body></html>`;
+
+  printWindow(html, "Comp-Off_Dashboard_Export");
+}
+
+function getActiveFilters() {
+  const parts = [];
+  const doc  = document.getElementById("fFDoc").value;
+  const stat = document.getElementById("fFStat").value;
+  const type = document.getElementById("fFType").value;
+  const flag = document.getElementById("fFFlag").value;
+  const from = document.getElementById("fDateFrom").value;
+  const to   = document.getElementById("fDateTo").value;
+  if (doc)  parts.push("Doctor: " + doc);
+  if (stat) parts.push("Status: " + stat);
+  if (type) parts.push("Type: " + type);
+  if (flag) parts.push("Flag: " + flag);
+  if (from) parts.push("From: " + from);
+  if (to)   parts.push("To: " + to);
+  return parts.join(", ");
+}
+
+function exportStatsPDF() {
+  const now        = new Date().toLocaleDateString();
+  const expBy      = session ? session.displayName : "";
+  const yearFilterEl = document.getElementById("yearFilter");
+  const selYear    = yearFilterEl ? (yearFilterEl.dataset.selected || "all") : "all";
+  const yearLabel  = selYear === "all" ? "All time" : selYear;
+  const filtered   = selYear === "all" ? records : records.filter(r => r.entryDate && r.entryDate.startsWith(selYear));
+  const nowDate    = new Date();
+
+  const tot  = filtered.length;
+  const comp = filtered.filter(r=>r.status==="Compensated").length;
+  const pend = filtered.filter(r=>r.status==="Pending").length;
+  const blk  = filtered.filter(r=>r.status==="Blocked").length;
+
+  const compWithDates = filtered.filter(r=>r.status==="Compensated"&&r.sourceDate&&r.compensationDate);
+  let avgDays = "N/A";
+  if (compWithDates.length) {
+    const s = compWithDates.reduce((a,r)=>a+(new Date(r.compensationDate)-new Date(r.sourceDate))/86400000,0);
+    avgDays = Math.round(s/compWithDates.length)+" days";
+  }
+
+  const typeNames  = ["Public Holiday Duty","Post-Call Coverage","Emergency Extra Coverage","Other"];
+  const typeCounts = typeNames.map(t=>filtered.filter(r=>r.creditType===t).length);
+
+  const docMap = {};
+  filtered.forEach(r=>{ if(r.doctorName) docMap[r.doctorName]=(docMap[r.doctorName]||0)+1; });
+  const docRows = Object.entries(docMap).sort((a,b)=>b[1]-a[1]);
+
+  const overdue = filtered.filter(r=>r.status==="Pending"&&r.sourceDate&&(nowDate-new Date(r.sourceDate))>4*30.4*86400000)
+    .sort((a,b)=>a.sourceDate<b.sourceDate?-1:1);
+
+  let html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>Comp-Off Statistics</title>
+  <style>
+    body{font-family:Arial,sans-serif;font-size:10px;color:#1a2035;margin:20px;}
+    h1{font-size:13px;margin-bottom:3px;}
+    h2{font-size:10px;color:#1a56db;margin:14px 0 5px;border-bottom:1px solid #dde2ea;padding-bottom:3px;}
+    .sub{font-size:8.5px;color:#6b7280;margin-bottom:12px;}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+    .card{background:#f0f2f6;border-radius:5px;padding:7px 10px;text-align:center;}
+    .card-val{font-size:16px;font-weight:700;color:#1a56db;}
+    .card-lbl{font-size:7.5px;color:#6b7280;text-transform:uppercase;margin-top:2px;}
+    table{width:100%;border-collapse:collapse;font-size:9px;margin-bottom:10px;}
+    thead th{background:#1a2035;color:#fff;padding:4px 6px;text-align:left;font-size:8px;text-transform:uppercase;}
+    tbody tr:nth-child(even) td{background:#f8f9fb;}
+    tbody td{padding:3px 6px;border-bottom:1px solid #eee;}
+    .od-1yr td{background:#fef2f2!important;}
+    .od-6m td{background:#fff8f0!important;}
+    .od-4m td{background:#fffbeb!important;}
+    .footer{margin-top:12px;font-size:8px;color:#9ca3af;border-top:1px solid #eee;padding-top:5px;}
+  </style></head><body>
+  <h1>Comp-Off Tracker &mdash; Statistics Report</h1>
+  <div class="sub">Export Date: ${now} &nbsp;|&nbsp; Exported by: ${esc(expBy)} &nbsp;|&nbsp; Period: ${yearLabel}</div>
+  <div class="cards">
+    <div class="card"><div class="card-val">${tot}</div><div class="card-lbl">Total Earned</div></div>
+    <div class="card"><div class="card-val">${comp}</div><div class="card-lbl">Compensated</div></div>
+    <div class="card"><div class="card-val">${pend}</div><div class="card-lbl">Pending</div></div>
+    <div class="card"><div class="card-val">${blk}</div><div class="card-lbl">Blocked</div></div>
+    <div class="card"><div class="card-val">${avgDays}</div><div class="card-lbl">Avg Days to Comp.</div></div>
+    <div class="card"><div class="card-val">${overdue.length}</div><div class="card-lbl">Overdue (4+ Mo.)</div></div>
+  </div>
+  <h2>Credits by Type</h2>
+  <table><thead><tr><th>Credit Type</th><th>Count</th><th>% of Total</th></tr></thead><tbody>
+  ${typeNames.map((t,i)=>`<tr><td>${esc(t)}</td><td>${typeCounts[i]}</td><td>${tot?Math.round(typeCounts[i]/tot*100):0}%</td></tr>`).join("")}
+  </tbody></table>
+  <h2>Credits by Doctor</h2>
+  <table><thead><tr><th>Doctor</th><th>Earned</th><th>Compensated</th><th>Pending</th><th>Blocked</th></tr></thead><tbody>
+  ${docRows.map(([name])=>{
+    const dr=filtered.filter(r=>r.doctorName===name);
+    return `<tr><td><strong>${esc(name)}</strong></td><td>${dr.length}</td><td>${dr.filter(r=>r.status==="Compensated").length}</td><td>${dr.filter(r=>r.status==="Pending").length}</td><td>${dr.filter(r=>r.status==="Blocked").length}</td></tr>`;
+  }).join("")}
+  </tbody></table>
+  <h2>Overdue Pending Records (4+ Months)</h2>`;
+
+  if (!overdue.length) {
+    html += `<p style="color:#6b7280;font-style:italic;font-size:9px;">No overdue records.</p>`;
+  } else {
+    html += `<table><thead><tr><th>Doctor</th><th>Credit Type</th><th>Source Date</th><th>Days Pending</th><th>4-6 Mo.</th><th>6-12 Mo.</th><th>1 Year+</th></tr></thead><tbody>
+    ${overdue.map(r=>{
+      const days=Math.floor((nowDate-new Date(r.sourceDate))/86400000);
+      const cls=days>=365?"od-1yr":days>=180?"od-6m":"od-4m";
+      return `<tr class="${cls}"><td><strong>${esc(r.doctorName)}</strong></td><td>${esc(r.creditType)}</td><td>${esc(r.sourceDate)}</td><td>${days}d</td>
+        <td style="text-align:center">${days>=120&&days<180?"Yes":""}</td>
+        <td style="text-align:center">${days>=180&&days<365?"Yes":""}</td>
+        <td style="text-align:center">${days>=365?"Yes":""}</td></tr>`;
+    }).join("")}
+    </tbody></table>`;
+  }
+
+  html += `<div class="footer">
+    <div>Export Date: ${now} &nbsp;|&nbsp; Exported by: ${esc(expBy)} &nbsp;|&nbsp; Period: ${yearLabel}</div>
+    <div style="margin-top:2px;">&copy; Comp-Off Tracker &mdash; Department of Radiology, Khoula Hospital</div>
+  </div></body></html>`;
+
+  printWindow(html, "Comp-Off_Statistics_Export");
+}
+
+function printWindow(html, filename) {
+  const win = window.open("", "_blank", "width=900,height=700");
+  if (!win) { toast("Please allow popups to export PDF.", "warn"); return; }
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); }, 600);
+}
+
+function esc(s) {
+  if (!s) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ════════════════════════════════════════════
+// MOBILE BUTTON SYNC
+// ════════════════════════════════════════════
+function setupMobileButtons() {
+  // Sync mobile action buttons to desktop handlers
+  const sync = (mobId, deskId) => {
+    const mob = document.getElementById(mobId);
+    const desk = document.getElementById(deskId);
+    if (mob && desk) mob.addEventListener("click", () => desk.click());
+  };
+  // Mobile bell — direct handler (not desk.click to avoid outside-click conflict)
+  const mobBellBtn = document.getElementById("btnNotifMob");
+  if (mobBellBtn) {
+    mobBellBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      const panel = document.getElementById("notifPanel");
+      panel.classList.toggle("open");
+      if (panel.classList.contains("open")) renderNotifTab(activeNotifTab);
+    });
+  }
+  // Dark and logout still use desk.click (no conflict there)
+  sync("btnDarkMob",   "btnDark");
+  sync("btnLogoutMob", "btnLogout");
+
+  // Sync dark mode icon
+  const isDark = document.body.classList.contains("dark");
+  const dM = document.getElementById("btnDarkMob");
+  if (dM) dM.textContent = isDark ? "☀️" : "🌙";
+
+  // Keep mob dark icon in sync when toggled
+  document.getElementById("btnDark").addEventListener("click", () => {
+    const d = document.body.classList.contains("dark");
+    if (dM) dM.textContent = d ? "☀️" : "🌙";
+  });
+}
+
+
+
+// ════════════════════════════════════════════
+// PWA META
+// ════════════════════════════════════════════
+function injectPWAMeta() {
+  [{name:"mobile-web-app-capable",content:"yes"},
+   {name:"apple-mobile-web-app-capable",content:"yes"},
+   {name:"apple-mobile-web-app-title",content:"Comp-Off"},
+   {name:"apple-mobile-web-app-status-bar-style",content:"black-translucent"},
+   {name:"theme-color",content:"#1a2035"}
+  ].forEach(m => {
+    const el = document.createElement("meta");
+    el.name = m.name; el.content = m.content;
+    document.head.appendChild(el);
+  });
+}
+
+// ════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════
+function x(s){if(s==null)return"";return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function setSync(state,label){
+  const cls="sync-dot"+(state==="ok"?" ok":state==="syncing"?" syncing":state==="error"?" error":"");
+  const d=document.getElementById("syncDot"); if(d) d.className=cls;
+  const dm=document.getElementById("syncDotMob"); if(dm) dm.className=cls;
+  document.getElementById("syncLabel").textContent=label;
+  const lm=document.getElementById("syncLabelMob"); if(lm) lm.textContent=label;
+}
+function toast(msg,type){const c=document.getElementById("toasts");const t=document.createElement("div");t.className="toast"+(type==="ok"?" ok":type==="err"?" err":type==="warn"?" warn":"");t.textContent=msg;c.appendChild(t);setTimeout(()=>t.remove(),4500);}
+function showLoader(msg){document.getElementById("loaderMsg").textContent=msg||"Please wait…";document.getElementById("loader").classList.add("show");}
+function hideLoader(){document.getElementById("loader").classList.remove("show");}
+</script>
+</body>
+</html>
